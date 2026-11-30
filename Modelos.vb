@@ -45,6 +45,17 @@ Public Class SegmentoCorte
     End Property
 End Class
 
+' --- LINHA DE REFERÊNCIA (só visual) ---
+' Posição e comprimento em frações do vídeo exibido, para acompanhar o redimensionamento da janela
+Public Class LinhaReferencia
+    Public Property X As Double = 0.5             ' centro, fração da largura do vídeo
+    Public Property Y As Double = 0.5             ' centro, fração da altura do vídeo
+    Public Property Comprimento As Double = 0.4   ' fração da largura do vídeo
+    Public Property Angulo As Double = 0          ' graus, sentido horário (0 = horizontal)
+    Public Property Espessura As Double = 3       ' pixels na tela
+    Public Property Cor As Color = Color.FromRgb(&HFF, &H3B, &H30)
+End Class
+
 ' --- CLASSE DE DADOS INDIVIDUAIS ---
 Public Class VideoTarefa
     Implements INotifyPropertyChanged
@@ -135,6 +146,9 @@ Public Class VideoTarefa
 
     ' Rotação só da visualização deste vídeo, em graus acumulados (múltiplos de 90; não afeta a exportação)
     Public Property RotacaoVisualizacao As Double = 0
+
+    ' Linhas de referência desenhadas sobre este vídeo: só na tela e só nesta sessão (não são salvas nem exportadas)
+    Public Property LinhasReferencia As New List(Of LinhaReferencia)()
 
     ' --- Miniatura e duração exibidas no card da galeria (carregadas em segundo plano) ---
     Private _miniatura As ImageSource
