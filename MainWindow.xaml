@@ -668,9 +668,10 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Cabeçalho: título à esquerda, ações à direita (arrastar o título desacopla o painel) -->
+                    <!-- Cabeçalho: título à esquerda
                     <Grid Grid.Row="0" Background="Transparent" Cursor="Hand" Margin="0,0,0,10" MouseLeftButtonDown="CronoPanelHeader_MouseLeftButtonDown">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -686,9 +687,6 @@
                                           ToolTip="Ver as cronoanálises de todos os vídeos, agrupadas por vídeo (funciona sem vídeo aberto)"/>
                             <ToggleButton Name="btnCronoAnalise" Content="Análise de tempos" Tag="&#xE9D9;" Margin="0,0,6,0" Style="{StaticResource BotaoArredondadoToggle}" Checked="BtnCronoAnalise_Click" Unchecked="BtnCronoAnalise_Click"
                                           ToolTip="Gráfico da distribuição dos tempos de cada operação (uma por vez)"/>
-                            <ToggleButton Name="btnConverterComprimento" Content="Converter para comprimento" Tag="&#xE8A7;" Margin="0,0,6,0" Style="{StaticResource BotaoArredondadoToggle}"
-                                          Checked="BtnConverterComprimento_Checked" Unchecked="BtnConverterComprimento_Unchecked"
-                                          ToolTip="Exibir a duração calculada como comprimento em milímetros"/>
                             <Button Name="btnExportarCrono" Content="Exportar CSV" Tag="&#xE896;" Margin="6,0,0,0" Style="{StaticResource BotaoArredondado}" Click="BtnExportarCrono_Click"/>
                             <Button Name="btnLimparCrono" Content="Limpar" Tag="&#xE894;" Margin="6,0,0,0" Style="{StaticResource BotaoPerigo}" Click="BtnLimparCrono_Click"
                                     ToolTip="Remove todas as operações deste vídeo"/>
@@ -709,7 +707,7 @@
                     </Grid>
 
                     <!-- Reprodução e registro de tempo -->
-                    <StackPanel Name="pnlCronoControles" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
+                    Name="pnlCronoControles" Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,10,0,0">
                         <Button Name="btnCronoFrameAnt" Tag="&#xE76B;" Width="36" Height="28" Padding="0" Style="{StaticResource BotaoArredondado}"
                                 Click="BtnCronoFrameAnt_Click" ToolTip="Frame anterior"/>
                         <Button Name="btnCronoPlayPause" Tag="&#xE768;" Width="36" Height="28" Padding="0" Margin="4,0,0,0" Style="{StaticResource BotaoArredondado}"
@@ -722,6 +720,9 @@
                                 ToolTip="Adicionar uma nova linha de operação"/>
                         <ToggleButton Name="btnVerTodasCrono" Content="Ver todas" Tag="&#xE7B3;" Margin="6,0,0,0" Style="{StaticResource BotaoArredondadoToggle}" Click="BtnVerTodasCrono_Click"
                                       ToolTip="Mostrar na timeline as barras de tempo de todas as operações"/>
+                        <ToggleButton Name="btnConverterComprimento" Content="Converter para comprimento" Tag="&#xE8A7;" Margin="6,0,0,0" Style="{StaticResource BotaoArredondadoToggle}"
+                                      Checked="BtnConverterComprimento_Checked" Unchecked="BtnConverterComprimento_Unchecked"
+                                      ToolTip="Exibir a duração calculada como comprimento em milímetros"/>
                         <TextBlock Name="lblPassoComprimento" Text="Passo (mm):" Visibility="Collapsed" Margin="18,0,4,0" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSecundario}"/>
                         <TextBox Name="txtPassoComprimento" Width="70" Height="28" Visibility="Collapsed" VerticalContentAlignment="Center" Padding="5,0"
                                  ToolTip="Passo em milímetros" TextChanged="ComprimentoParametro_TextChanged"/>
