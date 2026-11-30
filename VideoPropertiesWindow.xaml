@@ -6,18 +6,18 @@
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        Background="{StaticResource CorFundoJanela}" FontFamily="Segoe UI Variable Text, Segoe UI" TextElement.Foreground="{StaticResource CorTexto}">
+        Background="{DynamicResource CorFundoJanela}" FontFamily="Segoe UI Variable Text, Segoe UI" TextElement.Foreground="{DynamicResource CorTexto}">
 
     <Window.Resources>
         <Style x:Key="LabelProp" TargetType="TextBlock">
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{StaticResource CorTextoSecundario}"/>
+            <Setter Property="Foreground" Value="{DynamicResource CorTextoSecundario}"/>
             <Setter Property="Width" Value="160"/>
             <Setter Property="VerticalAlignment" Value="Top"/>
             <Setter Property="Margin" Value="0,0,8,0"/>
         </Style>
         <Style x:Key="ValorProp" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource CorTexto}"/>
+            <Setter Property="Foreground" Value="{DynamicResource CorTexto}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
         <Style x:Key="LinhaGrid" TargetType="StackPanel">
@@ -39,16 +39,16 @@
                 <TextBlock Text="🎬" FontSize="28" VerticalAlignment="Center" Margin="0,0,12,0"/>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Name="lblNomeArquivo" Text="nome_do_arquivo.mp4"
-                               Foreground="{StaticResource CorTexto}" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource CorTexto}" FontSize="16" FontWeight="SemiBold"
                                TextWrapping="Wrap" MaxWidth="340"/>
                     <TextBlock Name="lblTipoArquivo" Text="Arquivo de Vídeo"
-                               Foreground="{StaticResource CorTextoSecundario}" FontSize="11" Margin="0,2,0,0"/>
+                               Foreground="{DynamicResource CorTextoSecundario}" FontSize="11" Margin="0,2,0,0"/>
                 </StackPanel>
             </StackPanel>
         </Border>
 
         <!-- Abas de conteúdo -->
-        <TabControl Grid.Row="1" BorderThickness="0" Background="{StaticResource CorCartao}" Margin="16,4,16,0">
+        <TabControl Grid.Row="1" BorderThickness="0" Background="{DynamicResource CorCartao}" Margin="16,4,16,0">
             <TabItem Header="  Geral  ">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,14,16,0">
                     <StackPanel>

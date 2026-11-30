@@ -45,8 +45,8 @@
 
         <!-- Botão base: secundário (cinza-claro com texto azul) -->
         <Style x:Key="BotaoArredondado" TargetType="Button">
-            <Setter Property="Background" Value="{StaticResource CorBotaoFundo}"/>
-            <Setter Property="Foreground" Value="{StaticResource CorAzul}"/>
+            <Setter Property="Background" Value="{DynamicResource CorBotaoFundo}"/>
+            <Setter Property="Foreground" Value="{DynamicResource CorAzul}"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="10,4"/>
@@ -75,20 +75,20 @@
 
         <!-- Ação principal: azul preenchido -->
         <Style x:Key="BotaoPrimario" TargetType="Button" BasedOn="{StaticResource BotaoArredondado}">
-            <Setter Property="Background" Value="{StaticResource CorAzul}"/>
+            <Setter Property="Background" Value="{DynamicResource CorAzul}"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
 
         <!-- Ação destrutiva: cinza-claro com texto vermelho -->
         <Style x:Key="BotaoPerigo" TargetType="Button" BasedOn="{StaticResource BotaoArredondado}">
-            <Setter Property="Background" Value="{StaticResource CorBotaoFundo}"/>
-            <Setter Property="Foreground" Value="{StaticResource CorVermelho}"/>
+            <Setter Property="Background" Value="{DynamicResource CorBotaoFundo}"/>
+            <Setter Property="Foreground" Value="{DynamicResource CorVermelho}"/>
         </Style>
 
         <!-- Alternância: cinza-claro; quando ligado, azul preenchido -->
         <Style x:Key="BotaoArredondadoToggle" TargetType="ToggleButton">
-            <Setter Property="Background" Value="{StaticResource CorBotaoFundo}"/>
-            <Setter Property="Foreground" Value="{StaticResource CorAzul}"/>
+            <Setter Property="Background" Value="{DynamicResource CorBotaoFundo}"/>
+            <Setter Property="Foreground" Value="{DynamicResource CorAzul}"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="10,4"/>
@@ -107,7 +107,7 @@
                             <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="ico" Property="Visibility" Value="Collapsed"/></Trigger>
                             <Trigger Property="Content" Value="{x:Null}"><Setter TargetName="ico" Property="Margin" Value="0"/></Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="{StaticResource CorAzul}"/>
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource CorAzul}"/>
                                 <Setter Property="Foreground" Value="White"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.8"/></Trigger>
@@ -128,8 +128,8 @@
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
                             <ContentPresenter ContentSource="Header" Margin="4,0,0,6" TextElement.FontSize="12"
-                                              TextElement.FontWeight="SemiBold" TextElement.Foreground="{StaticResource CorTextoSecundario}"/>
-                            <Border Grid.Row="1" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="10"
+                                              TextElement.FontWeight="SemiBold" TextElement.Foreground="{DynamicResource CorTextoSecundario}"/>
+                            <Border Grid.Row="1" Background="{DynamicResource CorCartao}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="10"
                                     Padding="{TemplateBinding Padding}">
                                 <ContentPresenter/>
                             </Border>
@@ -141,11 +141,11 @@
 
         <!-- Expander como cartão, com seta que gira -->
         <Style TargetType="Expander">
-            <Setter Property="Background" Value="{StaticResource CorCartao}"/>
+            <Setter Property="Background" Value="{DynamicResource CorCartao}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Expander">
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="10"
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="10"
                                 Padding="{TemplateBinding Padding}">
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -157,7 +157,7 @@
                                     <ToggleButton.Template>
                                         <ControlTemplate TargetType="ToggleButton">
                                             <StackPanel Orientation="Horizontal" Background="Transparent">
-                                                <Path x:Name="chev" Data="M 0,0 L 4,4 L 8,0" Stroke="{StaticResource CorTextoSecundario}" StrokeThickness="1.6"
+                                                <Path x:Name="chev" Data="M 0,0 L 4,4 L 8,0" Stroke="{DynamicResource CorTextoSecundario}" StrokeThickness="1.6"
                                                       VerticalAlignment="Center" Margin="0,0,8,0" RenderTransformOrigin="0.5,0.5">
                                                     <Path.RenderTransform><RotateTransform Angle="-90"/></Path.RenderTransform>
                                                 </Path>
@@ -173,7 +173,7 @@
                                         </ControlTemplate>
                                     </ToggleButton.Template>
                                     <TextBlock Text="{Binding Header, RelativeSource={RelativeSource AncestorType=Expander}}"
-                                               FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource CorTexto}"/>
+                                               FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource CorTexto}"/>
                                 </ToggleButton>
                                 <ContentPresenter x:Name="conteudo" Grid.Row="1" Visibility="Collapsed"/>
                             </Grid>
@@ -188,6 +188,24 @@
             </Setter>
         </Style>
 
+        <!-- Controles padrão acompanham o tema (fundo, texto e borda vêm da paleta) -->
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{DynamicResource CorCartao}"/>
+            <Setter Property="Foreground" Value="{DynamicResource CorTexto}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CorBordaForte}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource CorTexto}"/>
+        </Style>
+        <Style TargetType="CheckBox"><Setter Property="Foreground" Value="{DynamicResource CorTexto}"/></Style>
+        <Style TargetType="RadioButton"><Setter Property="Foreground" Value="{DynamicResource CorTexto}"/></Style>
+        <Style TargetType="ListBox">
+            <Setter Property="Background" Value="{DynamicResource CorCartao}"/>
+            <Setter Property="Foreground" Value="{DynamicResource CorTexto}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CorBordaForte}"/>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{DynamicResource CorTexto}"/>
+        </Style>
+
         <!-- Abas: texto cinza, aba ativa em azul com sublinhado -->
         <Style TargetType="TabItem">
             <Setter Property="Template">
@@ -195,12 +213,12 @@
                     <ControlTemplate TargetType="TabItem">
                         <Border x:Name="tab" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="12,8" Cursor="Hand">
                             <ContentPresenter ContentSource="Header" TextElement.FontWeight="SemiBold" TextElement.FontSize="12"
-                                              TextElement.Foreground="{StaticResource CorTextoSecundario}" x:Name="cab"/>
+                                              TextElement.Foreground="{DynamicResource CorTextoSecundario}" x:Name="cab"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="tab" Property="BorderBrush" Value="{StaticResource CorAzul}"/>
-                                <Setter TargetName="cab" Property="TextElement.Foreground" Value="{StaticResource CorAzul}"/>
+                                <Setter TargetName="tab" Property="BorderBrush" Value="{DynamicResource CorAzul}"/>
+                                <Setter TargetName="cab" Property="TextElement.Foreground" Value="{DynamicResource CorAzul}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

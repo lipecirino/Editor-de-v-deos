@@ -6,9 +6,9 @@
         WindowStartupLocation="CenterOwner"
         WindowStyle="ToolWindow"
         ResizeMode="CanResize"
-        Background="{StaticResource CorFundoJanela}"
+        Background="{DynamicResource CorFundoJanela}"
         FontFamily="Segoe UI Variable Text, Segoe UI"
-        TextElement.Foreground="{StaticResource CorTexto}">
+        TextElement.Foreground="{DynamicResource CorTexto}">
 
     <Grid Margin="20">
         <Grid.RowDefinitions>
@@ -20,12 +20,12 @@
 
         <!-- Header -->
         <TextBlock Grid.Row="0" Text="Atalhos de teclado"
-                   FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource CorTexto}"
+                   FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}"
                    Margin="0,0,0,14"/>
 
         <!-- Lista de atalhos (cartão) -->
         <!-- Cartão ocupa a altura disponível; a lista rola quando não cabe -->
-        <Border Grid.Row="1" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="10">
+        <Border Grid.Row="1" Background="{DynamicResource CorCartao}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="10">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -33,14 +33,14 @@
             </Grid.RowDefinitions>
 
             <!-- Cabeçalho da lista -->
-            <Border Grid.Row="0" BorderBrush="{StaticResource CorBorda}" BorderThickness="0,0,0,1" Padding="14,8">
+            <Border Grid.Row="0" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="14,8">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Ação" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource CorTextoSecundario}"/>
-                    <TextBlock Grid.Column="1" Text="Tecla de atalho" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource CorTextoSecundario}" MinWidth="140" TextAlignment="Center"/>
+                    <TextBlock Grid.Column="0" Text="Ação" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSecundario}"/>
+                    <TextBlock Grid.Column="1" Text="Tecla de atalho" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSecundario}" MinWidth="140" TextAlignment="Center"/>
                 </Grid>
             </Border>
 
@@ -49,17 +49,17 @@
             <ItemsControl x:Name="listaAtalhos" BorderThickness="0">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Padding="14,0" BorderBrush="{StaticResource CorFundoCinza}" BorderThickness="0,0,0,1" Background="{StaticResource CorCartao}">
+                        <Border Padding="14,0" BorderBrush="{DynamicResource CorFundoCinza}" BorderThickness="0,0,0,1" Background="{DynamicResource CorCartao}">
                             <Grid MinHeight="42">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <TextBlock Grid.Column="0" Text="{Binding NomeExibicao}" VerticalAlignment="Center" Foreground="{StaticResource CorTexto}" FontSize="13"/>
+                                <TextBlock Grid.Column="0" Text="{Binding NomeExibicao}" VerticalAlignment="Center" Foreground="{DynamicResource CorTexto}" FontSize="13"/>
 
                                 <Border Grid.Column="1" MinWidth="140" Height="30" Margin="0,6"
-                                        Background="{StaticResource CorFundoCinza}" CornerRadius="8"
+                                        Background="{DynamicResource CorFundoCinza}" CornerRadius="8"
                                         BorderBrush="Transparent" BorderThickness="1"
                                         Cursor="Hand" Tag="{Binding}"
                                         ToolTip="Clique e pressione a tecla desejada">
@@ -67,8 +67,8 @@
                                         <Style TargetType="Border">
                                             <Style.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter Property="Background" Value="{StaticResource CorHover}"/>
-                                                    <Setter Property="BorderBrush" Value="{StaticResource CorAzul}"/>
+                                                    <Setter Property="Background" Value="{DynamicResource CorHover}"/>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource CorAzul}"/>
                                                 </Trigger>
                                             </Style.Triggers>
                                         </Style>
@@ -76,7 +76,7 @@
                                     <Grid>
                                         <TextBlock x:Name="txtTecla" Text="{Binding TeclaExibicao}"
                                                    VerticalAlignment="Center" HorizontalAlignment="Center"
-                                                   Foreground="{StaticResource CorAzul}" FontWeight="SemiBold" FontSize="13"/>
+                                                   Foreground="{DynamicResource CorAzul}" FontWeight="SemiBold" FontSize="13"/>
                                     </Grid>
                                 </Border>
                             </Grid>
@@ -90,7 +90,7 @@
 
         <!-- Dica (linha própria, logo abaixo da lista: não disputa espaço com os botões) -->
         <TextBlock Grid.Row="2" Text="Clique no campo da tecla e pressione a tecla desejada."
-                   FontSize="11" Foreground="{StaticResource CorTextoSecundario}" TextWrapping="Wrap" Margin="4,8,0,0"/>
+                   FontSize="11" Foreground="{DynamicResource CorTextoSecundario}" TextWrapping="Wrap" Margin="4,8,0,0"/>
 
         <!-- Botões inferiores: Restaurar à esquerda, Cancelar/Salvar à direita -->
         <Grid Grid.Row="3" Margin="0,14,0,0">
