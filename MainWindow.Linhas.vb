@@ -73,6 +73,7 @@ Partial Class MainWindow
         If area.IsEmpty Then Return
 
         For Each l In lista
+            If Not l.Visivel Then Continue For
             Dim p = PontasLinha(l, area)
             Dim selecionada = modoLinhas AndAlso l Is linhaSelecionada
 
@@ -157,7 +158,106 @@ Partial Class MainWindow
             Next
         End If
         AtualizarTextosLinha()
+        MontarListaLinhas()
         atualizandoPainelLinhas = False
+    End Sub
+
+    ' Lista das linhas do vídeo: bolinha da cor, nome, ângulo/comprimento, olho (ocultar) e lixeira
+    Private Sub MontarListaLinhas()
+        pnlListaLinhas.Children.Clear()
+        Dim lista = LinhasDoVideo()
+        If lista Is Nothing OrElse lista.Count = 0 Then
+            svListaLinhas.Visibility = Visibility.Collapsed
+            Return
+        End If
+        svListaLinhas.Visibility = Visibility.Visible
+
+        Dim estiloBotao = DirectCast(FindResource("BotaoListaLinha"), Style)
+        For i = 0 To lista.Count - 1
+            Dim l = lista(i)
+            Dim selecionada = l Is linhaSelecionada
+            Dim opaco = If(l.Visivel, 1.0, 0.45)
+
+            Dim grade As New Grid()
+            grade.ColumnDefinitions.Add(New ColumnDefinition() With {.Width = GridLength.Auto})
+            grade.ColumnDefinitions.Add(New ColumnDefinition() With {.Width = New GridLength(1, GridUnitType.Star)})
+            grade.ColumnDefinitions.Add(New ColumnDefinition() With {.Width = GridLength.Auto})
+            grade.ColumnDefinitions.Add(New ColumnDefinition() With {.Width = GridLength.Auto})
+            grade.ColumnDefinitions.Add(New ColumnDefinition() With {.Width = GridLength.Auto})
+
+            Dim bolinha As New Border() With {
+                .Width = 10, .Height = 10, .CornerRadius = New CornerRadius(5), .Margin = New Thickness(0, 0, 8, 0),
+                .Background = Paleta.Pincel(l.Cor), .BorderBrush = Brushes.White, .BorderThickness = New Thickness(0.5),
+                .VerticalAlignment = VerticalAlignment.Center, .Opacity = opaco}
+            grade.Children.Add(bolinha)
+
+            Dim nome As New TextBlock() With {
+                .Text = $"Linha {i + 1}", .Foreground = Brushes.White, .FontSize = 11.5, .Opacity = opaco,
+                .FontWeight = If(selecionada, FontWeights.SemiBold, FontWeights.Normal), .VerticalAlignment = VerticalAlignment.Center}
+            Grid.SetColumn(nome, 1)
+            grade.Children.Add(nome)
+
+            Dim info As New TextBlock() With {
+                .Text = $"{l.Angulo:0}° · {l.Comprimento * 100:0}%", .Foreground = New SolidColorBrush(Color.FromArgb(&HB3, 255, 255, 255)),
+                .FontSize = 10.5, .Margin = New Thickness(6, 0, 4, 0), .VerticalAlignment = VerticalAlignment.Center, .Opacity = opaco}
+            Grid.SetColumn(info, 2)
+            grade.Children.Add(info)
+
+            Dim btnOlho As New Button() With {
+                .Style = estiloBotao, .Tag = l,
+                .Content = If(l.Visivel, ChrW(&HE7B3).ToString(), ChrW(&HED1A).ToString()),
+                .ToolTip = If(l.Visivel, "Ocultar esta linha", "Mostrar esta linha")}
+            AddHandler btnOlho.Click, AddressOf BtnOlhoLinha_Click
+            Grid.SetColumn(btnOlho, 3)
+            grade.Children.Add(btnOlho)
+
+            Dim btnLixo As New Button() With {
+                .Style = estiloBotao, .Tag = l, .Content = ChrW(&HE74D).ToString(),
+                .Foreground = New SolidColorBrush(Color.FromRgb(&HFF, &H6B, &H61)), .ToolTip = "Excluir esta linha"}
+            AddHandler btnLixo.Click, AddressOf BtnLixoLinha_Click
+            Grid.SetColumn(btnLixo, 4)
+            grade.Children.Add(btnLixo)
+
+            Dim linhaLista As New Border() With {
+                .Child = grade, .Padding = New Thickness(6, 3, 2, 3), .CornerRadius = New CornerRadius(6),
+                .Margin = New Thickness(0, 0, 0, 2), .Cursor = Cursors.Hand, .Tag = l,
+                .Background = If(selecionada, New SolidColorBrush(Color.FromArgb(&H40, 255, 255, 255)), Brushes.Transparent),
+                .ToolTip = "Clique para selecionar"}
+            AddHandler linhaLista.MouseLeftButtonDown, AddressOf ItemListaLinha_MouseLeftButtonDown
+            pnlListaLinhas.Children.Add(linhaLista)
+        Next
+    End Sub
+
+    ' Clique num item da lista: seleciona a linha (uma linha oculta volta a aparecer)
+    Private Sub ItemListaLinha_MouseLeftButtonDown(sender As Object, e As MouseButtonEventArgs)
+        e.Handled = True
+        Dim l = TryCast(DirectCast(sender, FrameworkElement).Tag, LinhaReferencia)
+        If l Is Nothing Then Return
+        l.Visivel = True
+        linhaSelecionada = If(linhaSelecionada Is l, Nothing, l)
+        DesenharLinhasReferencia()
+        AtualizarPainelLinhas()
+    End Sub
+
+    Private Sub BtnOlhoLinha_Click(sender As Object, e As RoutedEventArgs)
+        Dim l = TryCast(DirectCast(sender, FrameworkElement).Tag, LinhaReferencia)
+        If l Is Nothing Then Return
+        l.Visivel = Not l.Visivel
+        ' Linha oculta não fica selecionada (não dá para arrastar o que não aparece)
+        If Not l.Visivel AndAlso linhaSelecionada Is l Then linhaSelecionada = Nothing
+        DesenharLinhasReferencia()
+        AtualizarPainelLinhas()
+    End Sub
+
+    Private Sub BtnLixoLinha_Click(sender As Object, e As RoutedEventArgs)
+        Dim l = TryCast(DirectCast(sender, FrameworkElement).Tag, LinhaReferencia)
+        Dim lista = LinhasDoVideo()
+        If l Is Nothing OrElse lista Is Nothing Then Return
+        lista.Remove(l)
+        If linhaSelecionada Is l Then linhaSelecionada = Nothing
+        arrasteLinha = ""
+        DesenharLinhasReferencia()
+        AtualizarPainelLinhas()
     End Sub
 
     Private Sub AtualizarTextosLinha()

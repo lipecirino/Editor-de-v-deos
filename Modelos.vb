@@ -54,6 +54,7 @@ Public Class LinhaReferencia
     Public Property Angulo As Double = 0          ' graus, sentido horário (0 = horizontal)
     Public Property Espessura As Double = 3       ' pixels na tela
     Public Property Cor As Color = Color.FromRgb(&HFF, &H3B, &H30)
+    Public Property Visivel As Boolean = True     ' oculta pela lista sem excluir
 End Class
 
 ' --- CLASSE DE DADOS INDIVIDUAIS ---
