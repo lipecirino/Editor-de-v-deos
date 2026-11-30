@@ -315,6 +315,7 @@ Partial Class MainWindow
 
     Public Sub New()
         InitializeComponent()
+        AtualizarIconeTema()
         GlobalFFOptions.Configure(New FFOptions With {.BinaryFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ffmpeg")})
         cronometroVideo.Interval = TimeSpan.FromMilliseconds(200)
         AddHandler cronometroVideo.Tick, AddressOf CronometroTick
@@ -1166,8 +1167,16 @@ Partial Class MainWindow
     Private Shared ReadOnly CoresSegmentos As SolidColorBrush() = {
         Paleta.Pincel(Color.FromRgb(&H1B, &H3A, &H6B)), Paleta.Pincel(Color.FromRgb(&H3B, &H82, &HC4))}
     ' Segmento fora de foco (outro bloco travado) e trecho da timeline fora dos blocos ativos: quase da cor do fundo
-    Private Shared ReadOnly CorSegmentoApagado As SolidColorBrush = Paleta.Pincel(Color.FromRgb(&HEE, &HEE, &HF1))
-    Private Shared ReadOnly CorLacunaTimeline As SolidColorBrush = Paleta.Pincel(Color.FromRgb(&HF1, &HF1, &HF4))
+    Private Shared ReadOnly Property CorSegmentoApagado As SolidColorBrush
+        Get
+            Return Paleta.SegmentoApagado
+        End Get
+    End Property
+    Private Shared ReadOnly Property CorLacunaTimeline As SolidColorBrush
+        Get
+            Return Paleta.LacunaTimeline
+        End Get
+    End Property
 
     Private Function CorSegmento(indice As Integer) As SolidColorBrush
         Return CoresSegmentos(indice Mod CoresSegmentos.Length)
@@ -2385,7 +2394,7 @@ Partial Class MainWindow
         hi = hi + folga
         Dim Y = Function(v As Double) mTop + (hi - v) / (hi - lo) * ph
 
-        Dim cinzaGrade = Paleta.Pincel(Color.FromRgb(&HEC, &HEC, &HF1))
+        Dim cinzaGrade = Paleta.Grade
         Dim cinzaTexto = Paleta.TextoSecundario
         Dim escuro = Paleta.Texto
         Dim corMedia = Paleta.Azul
@@ -3146,6 +3155,17 @@ Partial Class MainWindow
         If settings.Atalhos.TryGetValue(acao, nome) AndAlso [Enum].TryParse(nome, resultado) Then Return resultado
         Return Key.None
     End Function
+
+    Private Sub BtnTema_Click(sender As Object, e As RoutedEventArgs)
+        Tema.Alternar()
+        AtualizarIconeTema()
+    End Sub
+
+    ' Ícone mostra a ação disponível: sol no modo escuro (voltar ao claro), lua no claro
+    Private Sub AtualizarIconeTema()
+        btnTema.Tag = If(Tema.Escuro, ChrW(&HE706), ChrW(&HE708))
+        btnTema.ToolTip = If(Tema.Escuro, "Mudar para o modo claro", "Mudar para o modo escuro")
+    End Sub
 
     Private Sub BtnConfigAtalhos_Click(sender As Object, e As RoutedEventArgs)
         Dim settingsWin As New SettingsWindow()

@@ -36,6 +36,12 @@
         <SolidColorBrush x:Key="CorBotaoFundo" Color="#FFE9E9EE"/>
         <SolidColorBrush x:Key="CorFundoCinza" Color="#FFF2F2F7"/>
         <SolidColorBrush x:Key="CorFundoJanela" Color="#FFF5F5F7"/>
+        <SolidColorBrush x:Key="CorCartao" Color="#FFFFFFFF"/>
+        <SolidColorBrush x:Key="CorHover" Color="#FFE8E8ED"/>
+        <SolidColorBrush x:Key="CorFundoSuave" Color="#FFFAFAFC"/>
+        <SolidColorBrush x:Key="CorSegmentoApagado" Color="#FFEEEEF1"/>
+        <SolidColorBrush x:Key="CorLacunaTimeline" Color="#FFF1F1F4"/>
+        <SolidColorBrush x:Key="CorGrade" Color="#FFECECF1"/>
 
         <!-- Botão base: secundário (cinza-claro com texto azul) -->
         <Style x:Key="BotaoArredondado" TargetType="Button">
@@ -123,7 +129,7 @@
                             </Grid.RowDefinitions>
                             <ContentPresenter ContentSource="Header" Margin="4,0,0,6" TextElement.FontSize="12"
                                               TextElement.FontWeight="SemiBold" TextElement.Foreground="{StaticResource CorTextoSecundario}"/>
-                            <Border Grid.Row="1" Background="White" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="10"
+                            <Border Grid.Row="1" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="10"
                                     Padding="{TemplateBinding Padding}">
                                 <ContentPresenter/>
                             </Border>
@@ -135,7 +141,7 @@
 
         <!-- Expander como cartão, com seta que gira -->
         <Style TargetType="Expander">
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{StaticResource CorCartao}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Expander">

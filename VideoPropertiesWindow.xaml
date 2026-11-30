@@ -48,7 +48,7 @@
         </Border>
 
         <!-- Abas de conteúdo -->
-        <TabControl Grid.Row="1" BorderThickness="0" Background="White" Margin="16,4,16,0">
+        <TabControl Grid.Row="1" BorderThickness="0" Background="{StaticResource CorCartao}" Margin="16,4,16,0">
             <TabItem Header="  Geral  ">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,14,16,0">
                     <StackPanel>

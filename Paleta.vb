@@ -103,6 +103,24 @@ Public Module Paleta
         End Get
     End Property
 
+    Public ReadOnly Property SegmentoApagado As SolidColorBrush
+        Get
+            Return Recurso("CorSegmentoApagado")
+        End Get
+    End Property
+
+    Public ReadOnly Property LacunaTimeline As SolidColorBrush
+        Get
+            Return Recurso("CorLacunaTimeline")
+        End Get
+    End Property
+
+    Public ReadOnly Property Grade As SolidColorBrush
+        Get
+            Return Recurso("CorGrade")
+        End Get
+    End Property
+
     ' Pincel congelado (mais leve) para cores avulsas criadas em código
     Public Function Pincel(cor As Color) As SolidColorBrush
         Dim p As New SolidColorBrush(cor)

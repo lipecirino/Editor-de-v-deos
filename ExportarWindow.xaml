@@ -24,7 +24,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="b" Background="White" BorderBrush="{StaticResource CorBorda}" BorderThickness="1.5" CornerRadius="10" Padding="12,11">
+                        <Border x:Name="b" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1.5" CornerRadius="10" Padding="12,11">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
@@ -78,7 +78,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="White"/>
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource CorCartao}"/>
                                 <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource CorDestaque}"/>
                                 <Setter TargetName="b" Property="Effect">
                                     <Setter.Value>
@@ -153,7 +153,7 @@
         <Style x:Key="Campo" TargetType="TextBox">
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="Foreground" Value="{StaticResource CorTexto}"/>
-            <Setter Property="Background" Value="White"/>
+            <Setter Property="Background" Value="{StaticResource CorCartao}"/>
             <Setter Property="BorderBrush" Value="{StaticResource CorBordaForte}"/>
             <Setter Property="Height" Value="30"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -202,7 +202,7 @@
         </Grid.RowDefinitions>
 
         <!-- ===== CABEÇALHO: o que vai acontecer ===== -->
-        <Border Grid.Row="0" Background="White" BorderBrush="{StaticResource CorBorda}" BorderThickness="0,0,0,1" Padding="22,18">
+        <Border Grid.Row="0" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="0,0,0,1" Padding="22,18">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -268,7 +268,7 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <Border Width="2" Background="{StaticResource CorBordaForte}" Margin="0,0,12,0"/>
-                <Border Name="bdrExcluir" Grid.Column="1" Background="White" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,6,0,0">
+                <Border Name="bdrExcluir" Grid.Column="1" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,6,0,0">
                     <StackPanel>
                         <CheckBox Name="chkExcluirOriginal" VerticalContentAlignment="Center" Checked="Opcao_Changed" Unchecked="Opcao_Changed">
                             <StackPanel Orientation="Horizontal">
@@ -303,7 +303,7 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <Border Width="2" Background="{StaticResource CorBordaForte}" Margin="0,0,12,0"/>
-                <Border Name="bdrPadronizada" Grid.Column="1" Background="White" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,6,0,0">
+                <Border Name="bdrPadronizada" Grid.Column="1" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,6,0,0">
                     <StackPanel>
                         <!-- Liga/desliga: há exportações em que a subpasta não é usada -->
                         <CheckBox Name="chkPadronizada" Style="{StaticResource Interruptor}" Checked="Opcao_Changed" Unchecked="Opcao_Changed">
@@ -392,7 +392,7 @@
         </StackPanel>
 
         <!-- ===== RODAPÉ: resumo da escolha + ações ===== -->
-        <Border Grid.Row="2" Background="White" BorderBrush="{StaticResource CorBorda}" BorderThickness="0,1,0,0" Padding="22,14" Margin="0,14,0,0">
+        <Border Grid.Row="2" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="0,1,0,0" Padding="22,14" Margin="0,14,0,0">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>

@@ -74,7 +74,7 @@
                 <TextBlock Text="Galeria" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource CorTexto}"/>
                 <TextBlock Text="Arraste vídeos para cá" FontSize="11" Foreground="{StaticResource CorTextoSecundario}" Margin="0,2,0,0"/>
             </StackPanel>
-            <Border Grid.Row="1" Background="White" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
+            <Border Grid.Row="1" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
             <ListBox Name="lstGaleria" SelectionChanged="LstGaleria_SelectionChanged" BorderThickness="0" Background="Transparent" Padding="4" MouseRightButtonUp="LstGaleria_MouseRightButtonUp"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  HorizontalContentAlignment="Stretch">
@@ -153,7 +153,7 @@
                                 <Setter TargetName="bdrDuracao" Property="Visibility" Value="Collapsed"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Exportando}" Value="True">
-                                <Setter TargetName="bdrCard" Property="Background" Value="White"/>
+                                <Setter TargetName="bdrCard" Property="Background" Value="{StaticResource CorCartao}"/>
                                 <Setter TargetName="bdrCard" Property="BorderBrush" Value="{StaticResource CorVerde}"/>
                                 <Setter TargetName="bdrCard" Property="BorderThickness" Value="1"/>
                                 <Setter TargetName="bdrProgresso" Property="Visibility" Value="Visible"/>
@@ -171,7 +171,7 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="item" Property="Background" Value="{StaticResource CorFundoJanela}"/></Trigger>
-                                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="item" Property="Background" Value="#FFE8E8ED"/></Trigger>
+                                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="item" Property="Background" Value="{StaticResource CorHover}"/></Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </Setter.Value>
@@ -378,6 +378,10 @@
                                 Style="{StaticResource BotaoArredondado}"
                                 Click="BtnConfigAtalhos_Click"
                                 ToolTip="Configurar atalhos de teclado"/>
+                        <Button Name="btnTema" Tag="&#xE708;" Padding="0" Width="40" Height="35" Margin="4,0,0,0"
+                                Style="{StaticResource BotaoArredondado}"
+                                Click="BtnTema_Click"
+                                ToolTip="Mudar para o modo escuro"/>
                     </StackPanel>
                 </Grid>
             </Grid>  <!-- fecha barra de controlos -->
@@ -458,7 +462,7 @@
                 </Grid>  <!-- fecha painelConfigCompleto -->
 
             <!-- Painel de Cronoanálise (modo crono) - estilo limpo, inspirado no padrão Apple -->
-            <Border Name="pnlCrono" Visibility="Collapsed" Background="White" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="12">
+            <Border Name="pnlCrono" Visibility="Collapsed" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="12">
                 <Grid Margin="14,12,14,12">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -520,7 +524,7 @@
                     </StackPanel>
 
                     <!-- Visão geral: cronoanálises de todos os vídeos, agrupadas por vídeo (somente leitura) -->
-                    <Grid Name="pnlCronoGeral" Grid.Row="1" Grid.RowSpan="4" Visibility="Collapsed" Panel.ZIndex="1" Background="White">
+                    <Grid Name="pnlCronoGeral" Grid.Row="1" Grid.RowSpan="4" Visibility="Collapsed" Panel.ZIndex="1" Background="{StaticResource CorCartao}">
                         <ScrollViewer Name="svCronoGeral" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl Name="lstCronoGeral" Focusable="False">
                                 <ItemsControl.ItemTemplate>
@@ -567,7 +571,7 @@
                                                 </Grid>
                                             </Border>
                                             <DataGrid ItemsSource="{Binding Linhas}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                                                      IsReadOnly="True" HeadersVisibility="Column" BorderThickness="0" Background="White" RowBackground="White"
+                                                      IsReadOnly="True" HeadersVisibility="Column" BorderThickness="0" Background="{StaticResource CorCartao}" RowBackground="{StaticResource CorCartao}"
                                                       SelectionMode="Single" SelectionUnit="FullRow" FontSize="12" GridLinesVisibility="Horizontal"
                                                       HorizontalGridLinesBrush="{StaticResource CorFundoCinza}" VerticalGridLinesBrush="Transparent" Foreground="{StaticResource CorTexto}"
                                                       RowHeaderWidth="0" SnapsToDevicePixels="True" CanUserSortColumns="False"
@@ -585,7 +589,7 @@
                                                 </DataGrid.Style>
                                                 <DataGrid.Resources>
                                                     <Style TargetType="DataGridColumnHeader">
-                                                        <Setter Property="Background" Value="White"/>
+                                                        <Setter Property="Background" Value="{StaticResource CorCartao}"/>
                                                         <Setter Property="Foreground" Value="{StaticResource CorTextoSecundario}"/>
                                                         <Setter Property="FontSize" Value="11"/>
                                                         <Setter Property="FontWeight" Value="SemiBold"/>
@@ -615,7 +619,7 @@
                     </Grid>
 
                     <!-- Análise de tempos: gráfico de dispersão das amostras de uma operação por vez, com a média como eixo -->
-                    <Grid Name="pnlCronoAnalise" Grid.Row="1" Grid.RowSpan="4" Visibility="Collapsed" Panel.ZIndex="1" Background="White">
+                    <Grid Name="pnlCronoAnalise" Grid.Row="1" Grid.RowSpan="4" Visibility="Collapsed" Panel.ZIndex="1" Background="{StaticResource CorCartao}">
                         <Grid.Resources>
                             <Style x:Key="AnTile" TargetType="Border">
                                 <Setter Property="Background" Value="{StaticResource CorFundoJanela}"/>
@@ -664,7 +668,7 @@
                             <Border Style="{StaticResource AnTile}">
                                 <StackPanel><TextBlock Style="{StaticResource AnTileRotulo}" Text="AMOSTRAS"/><TextBlock Name="lblAnN" Style="{StaticResource AnTileValor}"/></StackPanel>
                             </Border>
-                            <Border Style="{StaticResource AnTile}" Background="#FFEAF3FF">
+                            <Border Style="{StaticResource AnTile}" Background="{StaticResource CorAzulClaro}">
                                 <StackPanel><TextBlock Style="{StaticResource AnTileRotulo}" Text="MÉDIA" Foreground="{StaticResource CorAzul}"/><TextBlock Name="lblAnMedia" Style="{StaticResource AnTileValor}" Foreground="{StaticResource CorAzul}"/></StackPanel>
                             </Border>
                             <Border Style="{StaticResource AnTile}">
@@ -682,7 +686,7 @@
                         </UniformGrid>
 
                         <!-- Gráfico -->
-                        <Border Name="bdAnaliseGrafico" Grid.Row="2" Background="#FFFAFAFC" CornerRadius="12" BorderBrush="{StaticResource CorBorda}" BorderThickness="1">
+                        <Border Name="bdAnaliseGrafico" Grid.Row="2" Background="{StaticResource CorFundoSuave}" CornerRadius="12" BorderBrush="{StaticResource CorBorda}" BorderThickness="1">
                             <Canvas Name="cnvAnalise" ClipToBounds="True" SizeChanged="CnvAnalise_SizeChanged"/>
                         </Border>
                         <TextBlock Name="lblAnaliseVazio" Grid.Row="2" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -704,8 +708,8 @@
                     <ScrollViewer Name="svCronoVideo" Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <DataGrid Name="gridCrono" AutoGenerateColumns="False" CanUserAddRows="False"
                                   CanUserDeleteRows="True" IsReadOnly="False" HeadersVisibility="Column"
-                                  BorderThickness="0" Background="White" RowBackground="White"
-                                  AlternatingRowBackground="White" SelectionMode="Extended"
+                                  BorderThickness="0" Background="{StaticResource CorCartao}" RowBackground="{StaticResource CorCartao}"
+                                  AlternatingRowBackground="{StaticResource CorCartao}" SelectionMode="Extended"
                                   SelectionUnit="Cell" FontSize="12" GridLinesVisibility="Horizontal"
                                   HorizontalGridLinesBrush="{StaticResource CorFundoCinza}" VerticalGridLinesBrush="Transparent"
                                   Foreground="{StaticResource CorTexto}" RowHeaderWidth="0" SnapsToDevicePixels="True"
@@ -716,7 +720,7 @@
                                   SelectedCellsChanged="GridCrono_SelectedCellsChanged">
                             <DataGrid.Resources>
                                 <Style TargetType="DataGridColumnHeader">
-                                    <Setter Property="Background" Value="White"/>
+                                    <Setter Property="Background" Value="{StaticResource CorCartao}"/>
                                     <Setter Property="Foreground" Value="{StaticResource CorTextoSecundario}"/>
                                     <Setter Property="FontSize" Value="11"/>
                                     <Setter Property="FontWeight" Value="SemiBold"/>
@@ -1129,7 +1133,7 @@
 
                     <!-- Lista suspensa de sugestões de operação (opções já usadas neste vídeo) -->
                     <Popup Name="popupOperacoes" Placement="Bottom" StaysOpen="True" AllowsTransparency="True" IsOpen="False">
-                        <Border Background="White" BorderBrush="{StaticResource CorBordaForte}" BorderThickness="1" CornerRadius="8" Padding="4">
+                        <Border Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBordaForte}" BorderThickness="1" CornerRadius="8" Padding="4">
                             <ListBox Name="lstOperacoes" Focusable="False" MaxHeight="160" BorderThickness="0" FontSize="11"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                      PreviewMouseLeftButtonDown="LstOperacoes_PreviewMouseLeftButtonDown">

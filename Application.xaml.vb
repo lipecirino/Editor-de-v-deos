@@ -11,6 +11,7 @@ Class Application
         MyBase.OnStartup(e)
         ' Todos os ffmpeg/ffprobe abertos pelo app ficam presos a ele e morrem junto quando ele fecha
         ProcessosFilhos.Iniciar()
+        Tema.Iniciar()
         GlobalFFOptions.Configure(New FFOptions With {
             .BinaryFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ffmpeg")
         })

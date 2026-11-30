@@ -199,6 +199,9 @@
     <Compile Include="Paleta.vb">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="Tema.vb">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Modelos.vb">
       <SubType>Code</SubType>
     </Compile>
