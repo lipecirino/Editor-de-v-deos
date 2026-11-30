@@ -168,7 +168,9 @@
                                             <TextBlock Name="icoCortes" Style="{StaticResource Icone}" Text="&#xE8C6;" FontSize="11" Foreground="{DynamicResource CorLaranja}" Margin="0,0,4,0" Visibility="Collapsed" ToolTip="Tem cortes a fazer"/>
                                             <TextBlock Name="txtCortes" Text="Cortes" FontSize="10.5" Foreground="{DynamicResource CorLaranja}" Margin="0,0,8,0" Visibility="Collapsed"/>
                                             <TextBlock Name="icoCrono" Style="{StaticResource Icone}" Text="&#xE916;" FontSize="11" Foreground="{DynamicResource CorAzul}" Margin="0,0,4,0" Visibility="Collapsed" ToolTip="Tem cronoanálise"/>
-                                            <TextBlock Name="txtCrono" Text="Cronoanálise" FontSize="10.5" Foreground="{DynamicResource CorAzul}" Visibility="Collapsed"/>
+                                            <TextBlock Name="txtCrono" Text="Cronoanálise" FontSize="10.5" Foreground="{DynamicResource CorAzul}" Margin="0,0,8,0" Visibility="Collapsed"/>
+                                            <TextBlock Name="icoRenomeado" Style="{StaticResource Icone}" Text="&#xE70F;" FontSize="11" Foreground="{DynamicResource CorVerde}" Margin="0,0,4,0" Visibility="Collapsed" ToolTip="Vídeo renomeado"/>
+                                            <TextBlock Name="txtRenomeado" Text="Renomeado" FontSize="10.5" Foreground="{DynamicResource CorVerde}" Visibility="Collapsed"/>
                                         </StackPanel>
                                     </StackPanel>
                                     <Button Grid.Column="2" Content="&#xE711;" FontFamily="{StaticResource FonteIcones}" Width="20" Height="20" FontSize="10"
@@ -179,6 +181,13 @@
                             </Border>
                         </Grid>
                         <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Renomeado}" Value="True">
+                                <Setter TargetName="bdrCard" Property="Background" Value="{DynamicResource CorVerdeClaro}"/>
+                                <Setter TargetName="bdrCard" Property="BorderBrush" Value="{DynamicResource CorVerde}"/>
+                                <Setter TargetName="bdrCard" Property="BorderThickness" Value="1"/>
+                                <Setter TargetName="icoRenomeado" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="txtRenomeado" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding TemCortes}" Value="True">
                                 <Setter TargetName="bdrCard" Property="Background" Value="{DynamicResource CorLaranjaClaro}"/>
                                 <Setter TargetName="bdrCard" Property="BorderBrush" Value="{DynamicResource CorLaranja}"/>

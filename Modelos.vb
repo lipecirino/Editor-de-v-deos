@@ -205,7 +205,16 @@ Public Class VideoTarefa
             _nomeExibicao = If(value, "")
             RaiseEvent PropertyChanged(Me, New PropertyChangedEventArgs(NameOf(NomeExibicao)))
             RaiseEvent PropertyChanged(Me, New PropertyChangedEventArgs(NameOf(NomeComFlag)))
+            RaiseEvent PropertyChanged(Me, New PropertyChangedEventArgs(NameOf(Renomeado)))
         End Set
+    End Property
+
+    ' Tem um nome novo, diferente do nome atual do arquivo: usado no indicador "Renomeado" da galeria
+    Public ReadOnly Property Renomeado As Boolean
+        Get
+            Return Not String.IsNullOrEmpty(_nomeExibicao) AndAlso
+                   Not String.Equals(_nomeExibicao, Path.GetFileNameWithoutExtension(Caminho), StringComparison.OrdinalIgnoreCase)
+        End Get
     End Property
 
     Public ReadOnly Property NomeBase As String

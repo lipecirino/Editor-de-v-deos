@@ -1631,7 +1631,7 @@ Partial Class MainWindow
 
         ' Contadores para o resumo final
         Dim qtdConvertidos As Integer = 0, qtdJaOtimizados As Integer = 0, qtdCopiados As Integer = 0
-        Dim qtdOriginaisExcluidos As Integer = 0
+        Dim qtdOriginaisExcluidos As Integer = 0, qtdRenomeados As Integer = 0
         Dim falhasExcluir As New List(Of String)()
 
         Try
@@ -1678,8 +1678,24 @@ Partial Class MainWindow
                 If jaOtimizado Then
                     lblStatusLote.Text = $"{indiceAtual + 1}/{fila.Count} - {Path.GetFileName(tarefa.Caminho)}: já otimizado ({CInt(bitrateOriginal)} kbps), conversão ignorada"
                     If salvarNaOriginal Then
-                        ' Mesma pasta: o original já é o resultado; nada a converter nem a excluir
-                        qtdJaOtimizados += 1
+                        ' Mesma pasta: o original já é o resultado; nada a converter. Só renomeado + "excluir o original":
+                        ' o próprio original recebe o novo nome (não há cópia a manter)
+                        If excluirOriginais AndAlso tarefa.Renomeado Then
+                            Dim novoCaminho = Path.Combine(Path.GetDirectoryName(tarefa.Caminho), tarefa.NomeBase & Path.GetExtension(tarefa.Caminho))
+                            Try
+                                If File.Exists(novoCaminho) AndAlso Not String.Equals(novoCaminho, tarefa.Caminho, StringComparison.OrdinalIgnoreCase) Then
+                                    Throw New IOException("já existe um arquivo com o nome " & Path.GetFileName(novoCaminho))
+                                End If
+                                Dim antigo = tarefa.Caminho
+                                Await Task.Run(Sub() File.Move(antigo, novoCaminho))
+                                qtdRenomeados += 1
+                            Catch exRen As Exception
+                                falhasExcluir.Add($"{Path.GetFileName(tarefa.Caminho)} (renomear): {exRen.Message}")
+                                qtdJaOtimizados += 1
+                            End Try
+                        Else
+                            qtdJaOtimizados += 1
+                        End If
                     Else
                         ' Outra pasta: o usuário espera o arquivo no destino, então copia sem converter
                         Dim copia = CaminhoLivre(pastaSaida, tarefa.NomeBase)
@@ -1840,6 +1856,10 @@ Partial Class MainWindow
                 If qtdCopiados > 0 Then
                     linhas.Add(If(qtdCopiados = 1, "1 vídeo já estava otimizado e foi copiado para o destino sem converter.",
                                                    $"{qtdCopiados} vídeos já estavam otimizados e foram copiados para o destino sem converter."))
+                End If
+                If qtdRenomeados > 0 Then
+                    linhas.Add(If(qtdRenomeados = 1, "1 vídeo já estava otimizado e só teve o original renomeado, sem converter.",
+                                                     $"{qtdRenomeados} vídeos já estavam otimizados e só tiveram o original renomeado, sem converter."))
                 End If
                 If qtdJaOtimizados > 0 Then
                     linhas.Add(If(qtdJaOtimizados = 1, "1 vídeo já estava otimizado (MP4/H.264 até 7000 kbps, sem cortes nem rotação) e ficou como estava; o original não foi apagado.",
