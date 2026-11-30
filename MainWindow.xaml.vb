@@ -472,23 +472,6 @@ Partial Class MainWindow
         LimparBufferFrames()
     End Sub
 
-    ' --- GRAVAÇÃO AUTOMÁTICA DE SETTINGS ---
-    Private Sub SalvarConfiguracoesAtuais()
-        If videoAtual IsNot Nothing Then
-            ' Rotação (uma só) + espelhamentos (combináveis), na ordem: girar e depois espelhar
-            Dim filtros As New List(Of String)
-            If rbRotDireita.IsChecked = True Then
-                filtros.Add("transpose=1")
-            ElseIf rbRotEsquerda.IsChecked = True Then
-                filtros.Add("transpose=2")
-            ElseIf rbRot180.IsChecked = True Then
-                filtros.Add("transpose=2,transpose=2")
-            End If
-            If rbEspelharH.IsChecked = True Then filtros.Add("hflip")
-            If rbEspelharV.IsChecked = True Then filtros.Add("vflip")
-            videoAtual.FiltroFFmpeg = If(filtros.Count = 0, "", "-vf " & String.Join(",", filtros))
-        End If
-    End Sub
 
     ' --- EVENTOS DA GALERIA (BOTÕES + DRAG & DROP) ---
 
@@ -681,7 +664,6 @@ Partial Class MainWindow
     End Sub
 
     Private Sub LstGaleria_SelectionChanged(sender As Object, e As SelectionChangedEventArgs)
-        SalvarConfiguracoesAtuais()
         LimparPreviewCrono()
 
         ' Salvar cronoanálise do vídeo anterior
@@ -719,15 +701,6 @@ Partial Class MainWindow
 
             AtualizarEstadoPlayPause(True)
 
-            ' Ler de volta rotação e espelhamentos do filtro salvo (ex.: "-vf transpose=1,hflip")
-            Dim partes = If(videoAtual.FiltroFFmpeg, "").Replace("-vf", "").Trim().Split(","c).Select(Function(p) p.Trim()).ToList()
-            Dim qtdT2 = partes.Where(Function(p) p = "transpose=2").Count()
-            rbRotDireita.IsChecked = partes.Contains("transpose=1")
-            rbRotEsquerda.IsChecked = (qtdT2 = 1)
-            rbRot180.IsChecked = (qtdT2 >= 2)
-            rbNormal.IsChecked = Not (rbRotDireita.IsChecked = True OrElse rbRotEsquerda.IsChecked = True OrElse rbRot180.IsChecked = True)
-            rbEspelharH.IsChecked = partes.Contains("hflip")
-            rbEspelharV.IsChecked = partes.Contains("vflip")
 
             AtualizarIndicadorDeCorte()
             AtualizarSegmentosVisuais()
@@ -836,7 +809,7 @@ Partial Class MainWindow
         BtnPlayPause_Click(Nothing, Nothing)
     End Sub
 
-    ' --- ROTAÇÃO DA VISUALIZAÇÃO (só na tela; a exportação usa as opções de Orientação) ---
+    ' --- ROTAÇÃO DA VISUALIZAÇÃO (só na tela; a exportação não é afetada) ---
     Private Sub BtnGirarEsquerda_Click(sender As Object, e As RoutedEventArgs)
         GirarVisualizacao(-90)
     End Sub
@@ -1522,7 +1495,6 @@ Partial Class MainWindow
             Return
         End If
 
-        SalvarConfiguracoesAtuais()
         If videoAtual IsNot Nothing Then SalvarCronoAnaliseDoVideo(videoAtual)
 
         ' Vídeos com cronoanálise não são exportados nem convertidos: ficam na lista, intactos

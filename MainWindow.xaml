@@ -396,7 +396,7 @@
             <!-- ===== INFERIOR: Config Video / Exportação OU Cronoanálise ===== -->
             <Grid Grid.Row="2" x:Name="gridInferior" Margin="0,0,0,10">
 
-                <!-- Painel de Cortes + Orientação + Exportação (modo normal) -->
+                <!-- Painel de Cortes + Exportação (modo normal) -->
                 <Grid Name="painelConfigCompleto">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
@@ -424,25 +424,6 @@
                                     <ScrollViewer Name="svSegmentos" MaxHeight="70" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
                                         <WrapPanel Name="wrapSegmentos"/>
                                     </ScrollViewer>
-                                </StackPanel>
-                            </GroupBox>
-
-                            <GroupBox Header="2 · Orientação" Padding="12,8" Margin="0,0,0,8">
-                                <StackPanel>
-                                    <!-- Rotação: uma opção por vez -->
-                                    <WrapPanel Margin="0,0,0,6">
-                                        <TextBlock Text="Girar" Width="60" Foreground="{DynamicResource CorTextoSecundario}" VerticalAlignment="Center"/>
-                                        <RadioButton Name="rbNormal" GroupName="Rotacao" Content="Não girar" IsChecked="True" Margin="0,0,15,0"/>
-                                        <RadioButton Name="rbRotDireita" GroupName="Rotacao" Content="90° direita" Margin="0,0,15,0"/>
-                                        <RadioButton Name="rbRotEsquerda" GroupName="Rotacao" Content="90° esquerda" Margin="0,0,15,0"/>
-                                        <RadioButton Name="rbRot180" GroupName="Rotacao" Content="180°"/>
-                                    </WrapPanel>
-                                    <!-- Espelhamento: pode combinar com a rotação -->
-                                    <WrapPanel>
-                                        <TextBlock Text="Espelhar" Width="60" Foreground="{DynamicResource CorTextoSecundario}" VerticalAlignment="Center"/>
-                                        <CheckBox Name="rbEspelharH" Content="Horizontal" Margin="0,0,15,0"/>
-                                        <CheckBox Name="rbEspelharV" Content="Vertical"/>
-                                    </WrapPanel>
                                 </StackPanel>
                             </GroupBox>
                         </StackPanel>
