@@ -128,11 +128,11 @@ Partial Public Class ExportarWindow
     Private Sub AplicarCorDestaque(economico As Boolean)
         Dim principal, texto, fundo, chip As Color
         If Not economico Then
-            principal = Paleta.Vermelho.Color : texto = Color.FromRgb(&HD7, &H0, &H15)
-            fundo = Color.FromRgb(&HFF, &HF5, &HF4) : chip = Color.FromRgb(&HFF, &HE5, &HE3)
+            principal = Paleta.Vermelho.Color : texto = Paleta.Vermelho.Color
+            fundo = Paleta.VermelhoClaro.Color : chip = Paleta.VermelhoClaro.Color
         Else
-            principal = Paleta.Verde.Color : texto = Color.FromRgb(&H24, &H8A, &H3D)
-            fundo = Color.FromRgb(&HF2, &HFB, &HF4) : chip = Paleta.VerdeClaro.Color
+            principal = Paleta.Verde.Color : texto = Paleta.Verde.Color
+            fundo = Paleta.VerdeClaro.Color : chip = Paleta.VerdeClaro.Color
         End If
         Resources("CorDestaque") = New SolidColorBrush(principal)
         Resources("CorDestaqueTexto") = New SolidColorBrush(texto)
@@ -185,7 +185,7 @@ Partial Public Class ExportarWindow
             btnExportar.Content = "Exportar e excluir originais"
             btnExportar.Background = Paleta.Vermelho
         Else
-            bdrExcluir.Background = Brushes.White
+            bdrExcluir.Background = DirectCast(FindResource("CorCartao"), Brush)
             bdrExcluir.BorderBrush = Paleta.Borda
             lblExcluirDica.Text = "Apaga o arquivo original depois que a conversão der certo."
             btnExportar.Content = "Exportar"

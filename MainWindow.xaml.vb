@@ -1666,8 +1666,8 @@ Partial Class MainWindow
                         destinoParte = Path.Combine(Path.GetTempPath(), $"editor_{Guid.NewGuid():N}_parte{k + 1}.mp4")
                         temporarios.Add(destinoParte)
                     ElseIf separados Then
-                        saida = CaminhoLivre(pastaSaida, nomeBase & sufixo & NomeParteExportacao(partes(k), k))
-                        gerados.Add(Tuple.Create(saida, nomeBase & NomeParteExportacao(partes(k), k)))
+                        saida = CaminhoLivre(pastaSaida, NomeArquivoParte(nomeBase, partes(k), k) & sufixo)
+                        gerados.Add(Tuple.Create(saida, NomeArquivoParte(nomeBase, partes(k), k)))
                         destinoParte = saida
                     Else
                         destinoParte = saida
@@ -3475,6 +3475,11 @@ Partial Class MainWindow
         If videoAtual Is Nothing Then Return
         If Not ConfirmarNomeVideo() Then txtNomeVideo.Text = videoAtual.NomeBase
     End Sub
+
+    Private Shared Function NomeArquivoParte(nomeBase As String, seg As SegmentoCorte, indice As Integer) As String
+        If String.IsNullOrWhiteSpace(seg.Nome) Then Return nomeBase & $"_parte{indice + 1}"
+        Return seg.Nome.Trim()
+    End Function
 
     Private Shared Function NomeParteExportacao(seg As SegmentoCorte, indice As Integer) As String
         Return If(String.IsNullOrWhiteSpace(seg.Nome), $"_parte{indice + 1}", "_" & seg.Nome.Trim())
