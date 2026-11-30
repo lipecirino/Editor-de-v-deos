@@ -97,7 +97,7 @@
                 <TextBlock Text="Arraste vídeos para cá" FontSize="11" Foreground="{DynamicResource CorTextoSecundario}" Margin="0,2,0,0"/>
             </StackPanel>
             <Border Grid.Row="1" Background="{DynamicResource CorCartao}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
-            <ListBox Name="lstGaleria" SelectionChanged="LstGaleria_SelectionChanged" BorderThickness="0" Background="Transparent" Padding="4" MouseRightButtonUp="LstGaleria_MouseRightButtonUp"
+            <ListBox Name="lstGaleria" SelectionChanged="LstGaleria_SelectionChanged" BorderThickness="0" Background="Transparent" Padding="4" MouseRightButtonUp="LstGaleria_MouseRightButtonUp" PreviewKeyDown="LstGaleria_PreviewKeyDown"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  HorizontalContentAlignment="Stretch">
                 <ListBox.ItemTemplate>
@@ -202,8 +202,12 @@
                 </ListBox.ItemContainerStyle>
                 <ListBox.ContextMenu>
                     <ContextMenu>
-                        <MenuItem Header="Marcar/desmarcar cronoanálise" Click="ToggleCronoAnaliseFlag_Click">
+                        <MenuItem Header="Renomear (F2)" Click="RenomearVideoGaleria_Click">
                             <MenuItem.Icon>
+                                <TextBlock Style="{StaticResource Icone}" Text="&#xE70F;"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Marcar/desmarcar cronoanálise" Click="ToggleCronoAnaliseFlag_Click">                            <MenuItem.Icon>
                                 <TextBlock Style="{StaticResource Icone}" Text="&#xE916;" Foreground="{DynamicResource CorAzul}"/>
                             </MenuItem.Icon>
                         </MenuItem>
@@ -500,6 +504,20 @@
 
                 <TextBlock Name="lblTempoTotal" Text="00:00,00" Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{DynamicResource CorTextoSecundario}" FontFamily="Consolas"/>
 
+
+                <!-- Nome do vídeo ativo: editável, só local (vale também na exportação) -->
+                <Grid Name="pnlNomeVideo" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,6,0,0" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Nome:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource CorTextoSecundario}"/>
+                    <TextBox Name="txtNomeVideo" Grid.Column="1" Height="26" VerticalContentAlignment="Center" Padding="5,0" MaxLength="200"
+                             PreviewKeyDown="TxtNomeVideo_PreviewKeyDown" LostFocus="TxtNomeVideo_LostFocus" TextChanged="TxtNomeVideo_TextChanged"
+                             ToolTip="Renomear o vídeo (só vale aqui e na exportação; o arquivo original não é alterado). Enter confirma, Esc cancela."/>
+                    <TextBlock Name="lblExtensaoVideo" Grid.Column="2" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="{DynamicResource CorTextoSecundario}"/>
+                </Grid>
 
                 <!-- ===== LINHA 3: Barra de ferramentas (reprodução | cortar | ferramentas) ===== -->
                 <Grid Name="gridBarraFerramentas" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,12,0,0">

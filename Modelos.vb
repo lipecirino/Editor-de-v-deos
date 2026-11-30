@@ -35,7 +35,8 @@ End Class
 Public Class SegmentoCorte
     Public Property Inicio As Double = 0
     Public Property Fim As Double = 0
-    Public Property Rotulo As String = ""   ' nome da operação (usado na visão geral da cronoanálise)
+    Public Property Nome As String = ""   ' nome opcional dado pelo usuário ao corte (vira o nome do arquivo exportado)
+    Public Property Rotulo As String = ""
     Public Property Dono As CronoAnaliseEntry = Nothing   ' linha da cronoanálise de origem (visão geral)
 
     Public ReadOnly Property Duracao As Double
@@ -193,9 +194,30 @@ Public Class VideoTarefa
         End Set
     End Property
 
+    ' Nome temporário (sem extensão), só local: vazio = usa o nome do arquivo. Vale também na exportação
+    Private _nomeExibicao As String = ""
+
+    Public Property NomeExibicao As String
+        Get
+            Return _nomeExibicao
+        End Get
+        Set(value As String)
+            _nomeExibicao = If(value, "")
+            RaiseEvent PropertyChanged(Me, New PropertyChangedEventArgs(NameOf(NomeExibicao)))
+            RaiseEvent PropertyChanged(Me, New PropertyChangedEventArgs(NameOf(NomeComFlag)))
+        End Set
+    End Property
+
+    Public ReadOnly Property NomeBase As String
+        Get
+            Return If(String.IsNullOrEmpty(_nomeExibicao), Path.GetFileNameWithoutExtension(Caminho), _nomeExibicao)
+        End Get
+    End Property
+
     Public ReadOnly Property NomeComFlag As String
         Get
-            Return Path.GetFileName(Caminho)
+            If String.IsNullOrEmpty(_nomeExibicao) Then Return Path.GetFileName(Caminho)
+            Return _nomeExibicao & Path.GetExtension(Caminho)
         End Get
     End Property
 

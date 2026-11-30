@@ -148,6 +148,7 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </ApplicationDefinition>
+    <Compile Include="RenomearVideoWindow.vb" />
     <Compile Include="VideoPropertiesWindow.xaml.vb">
       <DependentUpon>VideoPropertiesWindow.xaml</DependentUpon>
     </Compile>

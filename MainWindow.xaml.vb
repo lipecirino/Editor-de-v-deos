@@ -734,6 +734,7 @@ Partial Class MainWindow
 
         ' Cada vídeo tem as próprias linhas de referência
         AtualizarLinhasDoVideo()
+        AtualizarNomeVideoBar()
     End Sub
 
     Private Sub BtnRemoverVideoGaleria_Click(sender As Object, e As RoutedEventArgs)
@@ -1331,8 +1332,9 @@ Partial Class MainWindow
             Dim seg = segs(i)
             Dim cor = CorSegmento(i)
 
+            Dim nomeSeg As String = If(String.IsNullOrWhiteSpace(seg.Nome), "", seg.Nome & " · ")
             Dim txt As New TextBlock() With {
-                .Text = $"{i + 1}:  {FormatarTempo(seg.Inicio)} → {FormatarTempo(seg.Fim)}  ({FormatarTempo(seg.Duracao)})",
+                .Text = $"{i + 1}:  {nomeSeg}{FormatarTempo(seg.Inicio)} → {FormatarTempo(seg.Fim)}  ({FormatarTempo(seg.Duracao)})",
                 .VerticalAlignment = VerticalAlignment.Center, .FontSize = 11, .Foreground = Brushes.White}
             Dim btnX As New Button() With {
                 .Content = ChrW(&HE711), .FontFamily = CType(FindResource("FonteIcones"), FontFamily), .Width = 18, .Height = 18, .FontSize = 9, .Margin = New Thickness(6, 0, 0, 0),
@@ -1341,7 +1343,15 @@ Partial Class MainWindow
             AddHandler btnX.Click, AddressOf BtnRemoverSegmento_Click
             Dim painel As New StackPanel() With {.Orientation = Orientation.Horizontal}
             painel.Children.Add(txt)
-            If Not emPreview Then painel.Children.Add(btnX) ' trechos da cronoanálise não são removidos por aqui
+            If Not emPreview AndAlso Not modoCronoAtivo Then
+                Dim btnR As New Button() With {
+                    .Content = ChrW(&HE70F), .FontFamily = CType(FindResource("FonteIcones"), FontFamily), .Width = 18, .Height = 18, .FontSize = 9, .Margin = New Thickness(6, 0, 0, 0),
+                    .Foreground = Brushes.White, .Background = Brushes.Transparent, .BorderThickness = New Thickness(0),
+                    .Cursor = Cursors.Hand, .Tag = seg, .ToolTip = "Renomear este segmento"}
+                AddHandler btnR.Click, AddressOf BtnRenomearSegmento_Click
+                painel.Children.Add(btnR)
+            End If
+            If Not emPreview Then painel.Children.Add(btnX)
             Dim chip As New Border() With {
                 .Background = cor, .CornerRadius = New CornerRadius(10), .Cursor = Cursors.Hand, .Tag = seg,
                 .BorderBrush = Brushes.Black, .BorderThickness = New Thickness(If(Object.ReferenceEquals(seg, segmentoTravado), 2, 0)),
@@ -1610,7 +1620,7 @@ Partial Class MainWindow
                         qtdJaOtimizados += 1
                     Else
                         ' Outra pasta: o usuário espera o arquivo no destino, então copia sem converter
-                        Dim copia = CaminhoLivre(pastaSaida, Path.GetFileNameWithoutExtension(tarefa.Caminho))
+                        Dim copia = CaminhoLivre(pastaSaida, tarefa.NomeBase)
                         Dim origem = tarefa.Caminho
                         Await Task.Run(Sub() File.Copy(origem, copia))
                         qtdCopiados += 1
@@ -1631,7 +1641,7 @@ Partial Class MainWindow
 
                 ' Nome dos arquivos: em outra pasta fica igual ao original; na mesma pasta leva "_editado"
                 ' (o original ainda está lá) e o sufixo sai depois, se o original for excluído
-                Dim nomeBase = Path.GetFileNameWithoutExtension(tarefa.Caminho)
+                Dim nomeBase = tarefa.NomeBase
                 Dim sufixo As String = If(salvarNaOriginal, "_editado", "")
                 Dim saida As String = ""
                 Dim temporarios As New List(Of String)()
@@ -1656,8 +1666,8 @@ Partial Class MainWindow
                         destinoParte = Path.Combine(Path.GetTempPath(), $"editor_{Guid.NewGuid():N}_parte{k + 1}.mp4")
                         temporarios.Add(destinoParte)
                     ElseIf separados Then
-                        saida = CaminhoLivre(pastaSaida, nomeBase & sufixo & $"_parte{k + 1}")
-                        gerados.Add(Tuple.Create(saida, nomeBase & $"_parte{k + 1}"))
+                        saida = CaminhoLivre(pastaSaida, nomeBase & sufixo & NomeParteExportacao(partes(k), k))
+                        gerados.Add(Tuple.Create(saida, nomeBase & NomeParteExportacao(partes(k), k)))
                         destinoParte = saida
                     Else
                         destinoParte = saida
@@ -3397,6 +3407,90 @@ Partial Class MainWindow
         If listBoxItem IsNot Nothing Then
             lstGaleria.SelectedItem = listBoxItem.DataContext
         End If
+    End Sub
+
+    Private Sub RenomearVideoGaleria_Click(sender As Object, e As RoutedEventArgs)
+        RenomearVideoSelecionado()
+    End Sub
+
+    Private Sub LstGaleria_PreviewKeyDown(sender As Object, e As KeyEventArgs)
+        If e.Key = Key.F2 AndAlso lstGaleria.SelectedItem IsNot Nothing Then
+            RenomearVideoSelecionado()
+            e.Handled = True
+        End If
+    End Sub
+
+    Private Sub RenomearVideoSelecionado()
+        Dim video = TryCast(lstGaleria.SelectedItem, VideoTarefa)
+        If video Is Nothing OrElse Not txtNomeVideo.IsEnabled Then Return
+        txtNomeVideo.Focus()
+        txtNomeVideo.SelectAll()
+    End Sub
+
+    Private Sub AtualizarNomeVideoBar()
+        If pnlNomeVideo Is Nothing Then Return
+        If videoAtual Is Nothing Then
+            pnlNomeVideo.Visibility = Visibility.Collapsed
+            Return
+        End If
+        pnlNomeVideo.Visibility = Visibility.Visible
+        txtNomeVideo.IsEnabled = Not videoAtual.Exportando
+        txtNomeVideo.Text = videoAtual.NomeBase
+        lblExtensaoVideo.Text = Path.GetExtension(videoAtual.Caminho)
+    End Sub
+
+    Private Sub TxtNomeVideo_TextChanged(sender As Object, e As TextChangedEventArgs)
+        Dim erro As String = RenomearVideoWindow.ValidarNome(txtNomeVideo.Text)
+        If String.IsNullOrEmpty(erro) Then
+            txtNomeVideo.ClearValue(Border.BorderBrushProperty)
+            txtNomeVideo.ClearValue(FrameworkElement.ToolTipProperty)
+        Else
+            txtNomeVideo.BorderBrush = Brushes.Firebrick
+            txtNomeVideo.ToolTip = erro
+        End If
+    End Sub
+
+    Private Function ConfirmarNomeVideo() As Boolean
+        If videoAtual Is Nothing Then Return True
+        If Not String.IsNullOrEmpty(RenomearVideoWindow.ValidarNome(txtNomeVideo.Text)) Then Return False
+        Dim novo As String = txtNomeVideo.Text.Trim()
+        If novo = Path.GetFileNameWithoutExtension(videoAtual.Caminho) Then novo = ""
+        videoAtual.NomeExibicao = novo
+        txtNomeVideo.Text = videoAtual.NomeBase
+        Return True
+    End Function
+
+    Private Sub TxtNomeVideo_PreviewKeyDown(sender As Object, e As KeyEventArgs)
+        If e.Key = Key.Enter Then
+            If ConfirmarNomeVideo() Then Keyboard.ClearFocus()
+            e.Handled = True
+        ElseIf e.Key = Key.Escape Then
+            If videoAtual IsNot Nothing Then txtNomeVideo.Text = videoAtual.NomeBase
+            Keyboard.ClearFocus()
+            e.Handled = True
+        End If
+    End Sub
+
+    Private Sub TxtNomeVideo_LostFocus(sender As Object, e As RoutedEventArgs)
+        If videoAtual Is Nothing Then Return
+        If Not ConfirmarNomeVideo() Then txtNomeVideo.Text = videoAtual.NomeBase
+    End Sub
+
+    Private Shared Function NomeParteExportacao(seg As SegmentoCorte, indice As Integer) As String
+        Return If(String.IsNullOrWhiteSpace(seg.Nome), $"_parte{indice + 1}", "_" & seg.Nome.Trim())
+    End Function
+
+    Private Sub BtnRenomearSegmento_Click(sender As Object, e As RoutedEventArgs)
+        Dim fe = TryCast(sender, FrameworkElement)
+        Dim seg = If(fe IsNot Nothing, TryCast(fe.Tag, SegmentoCorte), Nothing)
+        If seg Is Nothing OrElse modoCronoAtivo Then Return
+        Dim dlg As New RenomearVideoWindow(seg.Nome, "Renomear segmento",
+            "Nome do segmento (opcional; vira o nome do arquivo ao exportar). Deixe vazio para usar o padrão:") With {.Owner = Me}
+        If dlg.ShowDialog() = True Then
+            seg.Nome = dlg.NovoNome
+            AtualizarSegmentosVisuais()
+        End If
+        e.Handled = True
     End Sub
 
     Private Function GetParent(Of T As DependencyObject)(child As DependencyObject) As T
