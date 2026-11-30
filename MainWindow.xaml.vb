@@ -2671,8 +2671,9 @@ Partial Class MainWindow
 
         ' Se todos os campos estão preenchidos, criar nova operação
         If proxCampo < 0 Then
-            AdicionarNovaOperacao(False)
-            entry = cronoEntries.Last()
+            Dim nova = AdicionarNovaOperacao(False, entry)
+            If nova Is Nothing Then Return
+            entry = nova
             proxCampo = CronoAnaliseEntry.IDX_INICIO1
         End If
 
@@ -2718,11 +2719,11 @@ Partial Class MainWindow
         SelecionarCelulaNoGrid(entry, colunaDataGrid)
     End Sub
 
-    Private Sub AdicionarNovaOperacao(Optional iniciarEdicaoOperacao As Boolean = True)
-        If visaoTodosVideos OrElse visaoAnalise Then Return
+    Private Function AdicionarNovaOperacao(Optional iniciarEdicaoOperacao As Boolean = True, Optional referencia As CronoAnaliseEntry = Nothing) As CronoAnaliseEntry
+        If visaoTodosVideos OrElse visaoAnalise Then Return Nothing
         If Not TemVideoAtivo() Then
             ConfirmacaoWindow.Avisar(Me, "Nenhum vídeo aberto", "Abra um vídeo antes de adicionar registros de cronoanálise.", TipoAviso.Atencao)
-            Return
+            Return Nothing
         End If
 
         Dim opNum = cronoEntries.Where(Function(e) e.Operacao.StartsWith("Op ")).Count() + 1
@@ -2730,7 +2731,18 @@ Partial Class MainWindow
             .Operacao = $"Op {opNum}",
             .NumeroAmostras = 1
         }
-        cronoEntries.Add(entry)
+        ' Insere sempre abaixo da linha atual (referência explícita, seleção ou célula com foco); sem linha atual, vai ao fim
+        Dim atual As CronoAnaliseEntry = referencia
+        If atual Is Nothing AndAlso gridCrono.SelectedCells.Count > 0 Then
+            atual = TryCast(gridCrono.SelectedCells(gridCrono.SelectedCells.Count - 1).Item, CronoAnaliseEntry)
+        End If
+        If atual Is Nothing Then atual = TryCast(gridCrono.CurrentItem, CronoAnaliseEntry)
+        Dim idxAtual = If(atual Is Nothing, -1, cronoEntries.IndexOf(atual))
+        If idxAtual >= 0 Then
+            cronoEntries.Insert(idxAtual + 1, entry)
+        Else
+            cronoEntries.Add(entry)
+        End If
         SelecionarCelulaNoGrid(entry, 1)
 
         ' Atualizar análise estatística
@@ -2743,7 +2755,8 @@ Partial Class MainWindow
                                        gridCrono.BeginEdit()
                                    End Sub)
         End If
-    End Sub
+        Return entry
+    End Function
 
     Private Sub BtnNovaOperacao_Click(sender As Object, e As RoutedEventArgs)
         AdicionarNovaOperacao()
