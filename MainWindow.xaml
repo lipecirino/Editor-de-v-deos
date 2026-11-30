@@ -220,7 +220,79 @@
                         </Grid.LayoutTransform>
                         <MediaElement Name="VisualizadorVideo" LoadedBehavior="Manual" UnloadedBehavior="Stop" Stretch="Uniform" MediaOpened="VisualizadorVideo_MediaOpened"/>
                         <Image Name="imgFrameBuffer" Stretch="Uniform" Visibility="Collapsed"/>
+                        <!-- Linhas de referência (só na tela, por vídeo, valem até fechar o programa) -->
+                        <Canvas Name="cnvLinhas" ClipToBounds="True" IsHitTestVisible="False"
+                                SizeChanged="CnvLinhas_SizeChanged"
+                                MouseLeftButtonDown="CnvLinhas_MouseLeftButtonDown"
+                                MouseMove="CnvLinhas_MouseMove"
+                                MouseLeftButtonUp="CnvLinhas_MouseLeftButtonUp"/>
                     </Grid>
+
+                    <!-- Painel das linhas de referência (aparece com o botão de linhas ligado) -->
+                    <Border Name="pnlLinhas" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10"
+                            Background="#E61C1C1E" CornerRadius="10" Padding="12,10" Width="270"
+                            MouseLeftButtonDown="PnlLinhas_MouseLeftButtonDown">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Linhas de referência" Foreground="White" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
+                                <Button Name="btnAdicionarLinha" Grid.Column="1" Content="Nova" Tag="&#xE710;" Height="26" Padding="8,0" FontSize="11"
+                                        Style="{StaticResource BotaoPrimario}" Focusable="False" Click="BtnAdicionarLinha_Click"
+                                        ToolTip="Adiciona uma linha no centro do vídeo"/>
+                                <Button Name="btnExcluirLinha" Grid.Column="2" Tag="&#xE74D;" Width="30" Height="26" Padding="0" Margin="6,0,0,0"
+                                        Style="{StaticResource BotaoPerigo}" Focusable="False" Click="BtnExcluirLinha_Click"
+                                        ToolTip="Excluir a linha selecionada (Delete)"/>
+                            </Grid>
+                            <TextBlock Name="lblLinhasDica" Foreground="#B3FFFFFF" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                            <StackPanel Name="pnlLinhaProps">
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="78"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Cor" Foreground="#B3FFFFFF" FontSize="11" VerticalAlignment="Center"/>
+                                    <WrapPanel Name="wrapCoresLinha" Grid.Column="1"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="78"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="44"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Espessura" Foreground="#B3FFFFFF" FontSize="11" VerticalAlignment="Center"/>
+                                    <Slider Name="sldLinhaEspessura" Grid.Column="1" Minimum="1" Maximum="20" SmallChange="1" LargeChange="2" IsSnapToTickEnabled="True" TickFrequency="1"
+                                            Height="24" Focusable="False" Style="{StaticResource SliderYoutube}" ValueChanged="SldLinha_ValueChanged"/>
+                                    <TextBlock Name="lblLinhaEspessura" Grid.Column="2" Foreground="White" FontSize="11" TextAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="78"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="44"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Comprimento" Foreground="#B3FFFFFF" FontSize="11" VerticalAlignment="Center"/>
+                                    <Slider Name="sldLinhaComprimento" Grid.Column="1" Minimum="2" Maximum="150" SmallChange="1" LargeChange="5"
+                                            Height="24" Focusable="False" Style="{StaticResource SliderYoutube}" ValueChanged="SldLinha_ValueChanged"/>
+                                    <TextBlock Name="lblLinhaComprimento" Grid.Column="2" Foreground="White" FontSize="11" TextAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="78"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="44"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Rotação" Foreground="#B3FFFFFF" FontSize="11" VerticalAlignment="Center"/>
+                                    <Slider Name="sldLinhaRotacao" Grid.Column="1" Minimum="-180" Maximum="180" SmallChange="1" LargeChange="15"
+                                            Height="24" Focusable="False" Style="{StaticResource SliderYoutube}" ValueChanged="SldLinha_ValueChanged"/>
+                                    <TextBlock Name="lblLinhaRotacao" Grid.Column="2" Foreground="White" FontSize="11" TextAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
 
                     <!-- Selo de visualização girada, com atalho para voltar ao normal -->
                     <Border Name="bdrSeloRotacao" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
@@ -356,6 +428,19 @@
                                 ToolTip="Girar visualização para a direita">
                             <TextBlock Style="{StaticResource Icone}" Text="&#xE7AD;"/>
                         </Button>
+                        <!-- Linhas de referência sobre o vídeo (ícone vetorial: segmento com duas pontas) -->
+                        <ToggleButton Name="btnLinhas" IsEnabled="False" Padding="0" Width="40" Height="35" Margin="4,0,0,0"
+                                      Style="{StaticResource BotaoArredondadoToggle}" Focusable="False"
+                                      Checked="BtnLinhas_Checked" Unchecked="BtnLinhas_Unchecked"
+                                      ToolTip="Linhas de referência sobre o vídeo (só na tela)">
+                            <Viewbox Width="16" Height="16">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M5,19 L19,5 M2,19 A3,3 0 1 0 8,19 A3,3 0 1 0 2,19 Z M16,5 A3,3 0 1 0 22,5 A3,3 0 1 0 16,5 Z"
+                                          StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
+                                </Canvas>
+                            </Viewbox>
+                        </ToggleButton>
                     </StackPanel>
 
                     <!-- Corte: ação principal, destacada no centro -->

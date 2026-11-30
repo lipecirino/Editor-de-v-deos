@@ -729,6 +729,9 @@ Partial Class MainWindow
         btnGirarEsquerda.IsEnabled = Not vazio
         btnGirarDireita.IsEnabled = Not vazio
         AplicarRotacaoVisualizacao(False)
+
+        ' Cada vídeo tem as próprias linhas de referência
+        AtualizarLinhasDoVideo()
     End Sub
 
     Private Sub BtnRemoverVideoGaleria_Click(sender As Object, e As RoutedEventArgs)
@@ -950,6 +953,8 @@ Partial Class MainWindow
 
             AtualizarIndicadorDeCorte()
             AtualizarSegmentosVisuais()
+            ' Tamanho do vídeo conhecido: reposiciona as linhas de referência sobre a imagem
+            DesenharLinhasReferencia()
 
             ' Iniciar carregamento do buffer de frames na posição inicial
             CarregarBufferFrames(0)
@@ -3024,6 +3029,9 @@ Partial Class MainWindow
     Public Function HandleGlobalPreviewKeyDown(e As KeyEventArgs) As Boolean
         ' Se o DataGrid estiver em modo de edição de célula, não interceptar setas
         Dim editandoCelula As Boolean = modoCronoAtivo AndAlso editandoCelulaCrono
+
+        ' Delete apaga a linha de referência selecionada
+        If Not editandoCelula AndAlso TratarTeclaLinhas(e) Then Return True
 
         ' Esc sai do vídeo ampliado
         If videoAmpliado AndAlso e.Key = Key.Escape AndAlso Not editandoCelula Then
