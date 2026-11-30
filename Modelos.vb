@@ -247,9 +247,18 @@ Public Class CronoAnaliseEntry
     Private _valores(7) As Double
     Private _displays(7) As String
     Private _proximoCampo As Integer = 0
+    Private _exibirComprimento As Boolean = False
+    Private _velocidadeLinear As Double = 0
 
     Private Sub RaisePropertyChanged(propName As String)
         RaiseEvent PropertyChanged(Me, New PropertyChangedEventArgs(propName))
+    End Sub
+
+    Public Sub ConfigurarConversaoComprimento(exibir As Boolean, velocidadeLinear As Double)
+        _exibirComprimento = exibir
+        _velocidadeLinear = Math.Max(0, velocidadeLinear)
+        RaisePropertyChanged(NameOf(DuracaoDisplay))
+        RaisePropertyChanged(NameOf(ValorAnalise))
     End Sub
 
     Public Property Operacao As String
@@ -582,6 +591,7 @@ Public Class CronoAnaliseEntry
         Get
             Dim total = DuracaoSegundos
             If total <= 0 Then Return ""
+            If _exibirComprimento Then Return $"{total * _velocidadeLinear:F2} mm"
             Dim segundosInt = CInt(Math.Floor(total))
             Dim centesimos = CInt((total - segundosInt) * 100)
             Return $"{segundosInt},{centesimos:D2}"
@@ -596,6 +606,12 @@ Public Class CronoAnaliseEntry
                 total += Math.Max(0, _valores(2 * p + 1) - _valores(2 * p))
             Next
             Return total
+        End Get
+    End Property
+
+    Public ReadOnly Property ValorAnalise As Double
+        Get
+            Return If(_exibirComprimento, DuracaoSegundos * _velocidadeLinear, DuracaoSegundos)
         End Get
     End Property
 

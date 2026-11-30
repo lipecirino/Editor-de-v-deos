@@ -668,6 +668,9 @@
                                           ToolTip="Ver as cronoanálises de todos os vídeos, agrupadas por vídeo (funciona sem vídeo aberto)"/>
                             <ToggleButton Name="btnCronoAnalise" Content="Análise de tempos" Tag="&#xE9D9;" Margin="0,0,6,0" Style="{StaticResource BotaoArredondadoToggle}" Checked="BtnCronoAnalise_Click" Unchecked="BtnCronoAnalise_Click"
                                           ToolTip="Gráfico da distribuição dos tempos de cada operação (uma por vez)"/>
+                            <ToggleButton Name="btnConverterComprimento" Content="Converter para comprimento" Tag="&#xE8A7;" Margin="0,0,6,0" Style="{StaticResource BotaoArredondadoToggle}"
+                                          Checked="BtnConverterComprimento_Checked" Unchecked="BtnConverterComprimento_Unchecked"
+                                          ToolTip="Exibir a duração calculada como comprimento em milímetros"/>
                             <ToggleButton Name="btnVerTodasCrono" Content="Ver todas" Tag="&#xE7B3;" Margin="0,0,6,0" Style="{StaticResource BotaoArredondadoToggle}" Click="BtnVerTodasCrono_Click"
                                           ToolTip="Mostrar na timeline as barras de tempo de todas as operações"/>
                             <Button Name="btnNovaOperacao" Content="Operação" Tag="&#xE710;" Style="{StaticResource BotaoArredondado}" Click="BtnNovaOperacao_Click"
@@ -701,6 +704,12 @@
                                 Click="BtnCronoFrameProx_Click" ToolTip="Próximo frame"/>
                         <Button Name="btnCronoRegistrar" Content="Registrar tempo" Tag="&#xE7C1;" Height="28" Margin="12,0,0,0" Padding="14,0" Style="{StaticResource BotaoPrimario}"
                                 Click="BtnCronoRegistrar_Click" ToolTip="Registra o tempo atual na célula selecionada"/>
+                        <TextBlock Name="lblPassoComprimento" Text="Passo (mm):" Visibility="Collapsed" Margin="18,0,4,0" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSecundario}"/>
+                        <TextBox Name="txtPassoComprimento" Width="70" Height="28" Visibility="Collapsed" VerticalContentAlignment="Center" Padding="5,0"
+                                 ToolTip="Passo em milímetros" TextChanged="ComprimentoParametro_TextChanged"/>
+                        <TextBlock Name="lblVelocidadeComprimento" Text="Velocidade (ciclos/h):" Visibility="Collapsed" Margin="10,0,4,0" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSecundario}"/>
+                        <TextBox Name="txtVelocidadeComprimento" Width="90" Height="28" Visibility="Collapsed" VerticalContentAlignment="Center" Padding="5,0"
+                                 ToolTip="Velocidade em ciclos por hora" TextChanged="ComprimentoParametro_TextChanged"/>
                     </StackPanel>
 
                     <!-- Visão geral: cronoanálises de todos os vídeos, agrupadas por vídeo (somente leitura) -->
@@ -1176,7 +1185,7 @@
                                 </DataGridTextColumn>
 
                                 <!-- Duração total -->
-                                <DataGridTemplateColumn Header="Duração" Width="76" IsReadOnly="True" CanUserResize="False" CanUserReorder="False">
+                                <DataGridTemplateColumn Header="Duração / Comprimento" Width="130" IsReadOnly="True" CanUserResize="False" CanUserReorder="False">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border Background="{DynamicResource CorFundoCinza}" CornerRadius="6" Padding="8,2" Margin="4,3" HorizontalAlignment="Center">

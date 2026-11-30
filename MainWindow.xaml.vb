@@ -51,6 +51,8 @@ Partial Class MainWindow
     ' --- MODO CRONOANÁLISE ---
     Private modoCronoAtivo As Boolean = False
     Private cronoEntries As New ObservableCollection(Of CronoAnaliseEntry)()
+    Private conversaoComprimentoAtiva As Boolean = False
+    Private velocidadeLinearComprimento As Double = 0
     Private indiceCronoSelecionado As Integer = -1
     Private editandoCelulaCrono As Boolean = False
 
@@ -262,16 +264,16 @@ Partial Class MainWindow
     ' --- ANÁLISE ESTATÍSTICA ---
     Private Sub AtualizarAnaliseEstatistica()
         ' Agrupar por operação e calcular média e desvio padrão
-        Dim grupos = cronoEntries.Where(Function(e) e.DuracaoSegundos > 0).GroupBy(Function(e) EstatisticaTempos.ChaveOperacao(e.Operacao))
+        Dim grupos = cronoEntries.Where(Function(e) e.ValorAnalise > 0).GroupBy(Function(e) EstatisticaTempos.ChaveOperacao(e.Operacao))
 
         For Each grupo In grupos
             If String.IsNullOrWhiteSpace(grupo.Key) Then Continue For
 
-            Dim est As New EstatisticaTempos(grupo.Select(Function(e) e.DuracaoSegundos))
+            Dim est As New EstatisticaTempos(grupo.Select(Function(e) e.ValorAnalise))
 
             ' Atualizar cada entry do grupo
             For Each entry In grupo
-                Dim desvioPerc As Double = est.DesvioPercentual(entry.DuracaoSegundos)
+                Dim desvioPerc As Double = est.DesvioPercentual(entry.ValorAnalise)
                 entry.DesvioPercentual = desvioPerc
 
                 ' Largura da barra proporcional ao desvio percentual: eixo central = 0%, extremos = -100% e +100%.
@@ -288,7 +290,7 @@ Partial Class MainWindow
 
         ' Entries sem grupo (operação vazia ou única)
         For Each entry In cronoEntries
-            If String.IsNullOrWhiteSpace(entry.Operacao) OrElse entry.DuracaoSegundos = 0 Then
+            If String.IsNullOrWhiteSpace(entry.Operacao) OrElse entry.ValorAnalise = 0 Then
                 entry.DesvioPercentual = 0
                 entry.BarraLargura = 0
                 entry.BarraCorBrush = Brushes.Gray
@@ -2171,11 +2173,59 @@ Partial Class MainWindow
         For Each v In cacheGlobal.Videos.Where(Function(x) x.CronoAnalises.Count > 0).OrderBy(Function(x) x.NomeVideo, StringComparer.CurrentCultureIgnoreCase)
             Dim nome = If(String.IsNullOrWhiteSpace(v.NomeVideo), Path.GetFileName(v.CaminhoVideo), v.NomeVideo)
             For Each d In v.CronoAnalises
-                linhas.Add(New CronoGeralLinha() With {.CaminhoVideo = v.CaminhoVideo, .NomeVideo = nome, .Entry = CronoAnaliseEntry.DoCache(d)})
+                Dim entry = CronoAnaliseEntry.DoCache(d)
+                entry.ConfigurarConversaoComprimento(conversaoComprimentoAtiva, velocidadeLinearComprimento)
+                linhas.Add(New CronoGeralLinha() With {.CaminhoVideo = v.CaminhoVideo, .NomeVideo = nome, .Entry = entry})
             Next
         Next
         Return linhas
     End Function
+
+    Private Function LerNumero(texto As String) As Double
+        Dim valor As Double
+        If Double.TryParse(If(texto, "").Trim().Replace(",", "."), Globalization.NumberStyles.Any,
+                           Globalization.CultureInfo.InvariantCulture, valor) Then Return valor
+        Return 0
+    End Function
+
+    Private Sub AtualizarConversaoComprimento()
+        Dim passo = LerNumero(txtPassoComprimento.Text)
+        Dim velocidade = LerNumero(txtVelocidadeComprimento.Text)
+        velocidadeLinearComprimento = If(passo > 0 AndAlso velocidade > 0, passo / (3600.0 / velocidade), 0)
+        For Each entry In cronoEntries
+            entry.ConfigurarConversaoComprimento(conversaoComprimentoAtiva AndAlso velocidadeLinearComprimento > 0, velocidadeLinearComprimento)
+        Next
+        gridCrono.Items.Refresh()
+        AtualizarAnaliseEstatistica()
+        If visaoAnalise Then
+            AtualizarListaAnalise()
+            DesenharGraficoAnalise()
+        End If
+    End Sub
+
+    Private Sub DefinirCamposConversao(visivel As Boolean)
+        Dim estado = If(visivel, Visibility.Visible, Visibility.Collapsed)
+        lblPassoComprimento.Visibility = estado
+        txtPassoComprimento.Visibility = estado
+        lblVelocidadeComprimento.Visibility = estado
+        txtVelocidadeComprimento.Visibility = estado
+    End Sub
+
+    Private Sub BtnConverterComprimento_Checked(sender As Object, e As RoutedEventArgs)
+        conversaoComprimentoAtiva = True
+        DefinirCamposConversao(True)
+        AtualizarConversaoComprimento()
+    End Sub
+
+    Private Sub BtnConverterComprimento_Unchecked(sender As Object, e As RoutedEventArgs)
+        conversaoComprimentoAtiva = False
+        DefinirCamposConversao(False)
+        AtualizarConversaoComprimento()
+    End Sub
+
+    Private Sub ComprimentoParametro_TextChanged(sender As Object, e As TextChangedEventArgs)
+        If conversaoComprimentoAtiva Then AtualizarConversaoComprimento()
+    End Sub
 
     Private Sub BtnCronoTodosVideos_Click(sender As Object, e As RoutedEventArgs)
         DefinirVisaoTodosVideos(btnCronoTodosVideos.IsChecked = True)
@@ -2264,14 +2314,14 @@ Partial Class MainWindow
         Dim grupos As New List(Of GrupoAnalise)()
         For Each en In cronoEntries
             Dim nome = If(en.Operacao, "").Trim()
-            If nome = "" OrElse en.DuracaoSegundos <= 0 Then Continue For
+            If nome = "" OrElse en.ValorAnalise <= 0 Then Continue For
             Dim chave = EstatisticaTempos.ChaveOperacao(nome)
             Dim g = grupos.FirstOrDefault(Function(x) x.Chave = chave)
             If g Is Nothing Then
                 g = New GrupoAnalise() With {.Chave = chave, .Nome = nome}
                 grupos.Add(g)
             End If
-            g.Tempos.Add(en.DuracaoSegundos)
+            g.Tempos.Add(en.ValorAnalise)
         Next
 
         atualizandoAnalise = True
@@ -2348,11 +2398,12 @@ Partial Class MainWindow
 
         lblAnaliseContador.Text = $"Operação {cmbAnaliseOperacao.SelectedIndex + 1} de {cmbAnaliseOperacao.Items.Count}"
         lblAnN.Text = n.ToString()
-        lblAnMedia.Text = $"{media:F2} s"
-        lblAnDp.Text = $"{dp:F2} s"
+        Dim unidade = If(conversaoComprimentoAtiva AndAlso velocidadeLinearComprimento > 0, " mm", " s")
+        lblAnMedia.Text = $"{media:F2}{unidade}"
+        lblAnDp.Text = $"{dp:F2}{unidade}"
         lblAnCv.Text = $"{cv:F1}%"
-        lblAnMin.Text = $"{minimo:F2} s"
-        lblAnMax.Text = $"{maximo:F2} s"
+        lblAnMin.Text = $"{minimo:F2}{unidade}"
+        lblAnMax.Text = $"{maximo:F2}{unidade}"
         AtualizarCartaoCv(cv)
 
         Dim W = cnvAnalise.ActualWidth
@@ -2376,7 +2427,7 @@ Partial Class MainWindow
         Dim escuro = Paleta.Texto
         Dim corMedia = Paleta.Azul
 
-        ' Grade horizontal tracejada e rótulos do eixo vertical (tempo, em segundos)
+        ' Grade horizontal tracejada e rótulos do eixo vertical
         Dim passos = 5
         For i As Integer = 0 To passos
             Dim v = lo + (hi - lo) * i / passos
@@ -2385,7 +2436,7 @@ Partial Class MainWindow
                                                             .StrokeDashArray = If(i = passos, Nothing, New DoubleCollection({3.0, 3.0}))})
             AdicionarTextoAnalise(v.ToString("F2"), mEsq - 8, yy, alinharDireita:=True, cor:=cinzaTexto)
         Next
-        AdicionarTextoAnalise("Tempo (s)", mEsq - 8, mTop - 14, alinharDireita:=True, cor:=cinzaTexto, tam:=9.5)
+        AdicionarTextoAnalise(If(unidade = " mm", "Comprimento (mm)", "Tempo (s)"), mEsq - 8, mTop - 14, alinharDireita:=True, cor:=cinzaTexto, tam:=9.5)
         AdicionarTextoAnalise("Amostra", mEsq + pw / 2, mTop + ph + 29, centralizar:=True, cor:=cinzaTexto, tam:=9.5)
 
         ' Faixa de ±1 desvio padrão
@@ -2393,7 +2444,7 @@ Partial Class MainWindow
             Dim faixa As New Shapes.Rectangle() With {.Width = pw, .Height = Math.Max(1, Y(media - dp) - Y(media + dp)), .Fill = Paleta.ComAlfa(corMedia, &H17)}
             Canvas.SetLeft(faixa, mEsq)
             Canvas.SetTop(faixa, Y(media + dp))
-            faixa.ToolTip = $"±1 desvio padrão ({media - dp:F2} a {media + dp:F2} s)"
+            faixa.ToolTip = $"±1 desvio padrão ({media - dp:F2} a {media + dp:F2}{unidade})"
             cnvAnalise.Children.Add(faixa)
         End If
 
@@ -2401,7 +2452,7 @@ Partial Class MainWindow
         Dim yMedia = Y(media)
         cnvAnalise.Children.Add(New Shapes.Line() With {.X1 = mEsq, .X2 = mEsq + pw, .Y1 = yMedia, .Y2 = yMedia, .Stroke = corMedia, .StrokeThickness = 1.5, .StrokeDashArray = New DoubleCollection({6.0, 3.0})})
         Dim pilula As New Border() With {.Background = corMedia, .CornerRadius = New CornerRadius(9), .Padding = New Thickness(8, 1, 8, 1),
-                                         .Child = New TextBlock() With {.Text = $"média {media:F2} s", .FontSize = 10.5, .FontWeight = FontWeights.SemiBold, .Foreground = Brushes.White}}
+                                         .Child = New TextBlock() With {.Text = $"média {media:F2}{unidade}", .FontSize = 10.5, .FontWeight = FontWeights.SemiBold, .Foreground = Brushes.White}}
         pilula.Measure(New Size(Double.PositiveInfinity, Double.PositiveInfinity))
         Canvas.SetLeft(pilula, mEsq + pw - pilula.DesiredSize.Width - 4)
         Canvas.SetTop(pilula, yMedia - pilula.DesiredSize.Height / 2)
@@ -2684,12 +2735,13 @@ Partial Class MainWindow
                 AtualizarAnaliseEstatistica()
 
                 Using sw As New StreamWriter(save.FileName, False, Text.Encoding.UTF8)
-                    sw.WriteLine("Nome do vídeo;Caminho do vídeo;Operação;Cliente;Nº Amostras;Início1;Fim1;Início2;Fim2;Início3;Fim3;Início4;Fim4;Duração")
+                    Dim colunaResultado = If(conversaoComprimentoAtiva AndAlso velocidadeLinearComprimento > 0, "Comprimento (mm)", "Duração (s)")
+                    sw.WriteLine($"Nome do vídeo;Caminho do vídeo;Operação;Cliente;Nº Amostras;Início1;Fim1;Início2;Fim2;Início3;Fim3;Início4;Fim4;{colunaResultado}")
                     For Each linhaCsv In linhasCsv
                         Dim entry = linhaCsv.Entry
                         Dim nomeVideo = linhaCsv.NomeVideo
                         Dim caminhoVideo = linhaCsv.CaminhoVideo
-                        Dim duracaoTotal As Double = entry.DuracaoSegundos
+                        Dim duracaoTotal As Double = entry.ValorAnalise
                         Dim campos As New List(Of String) From {
                             EscaparCampoCsv(nomeVideo),
                             EscaparCampoCsv(caminhoVideo),
