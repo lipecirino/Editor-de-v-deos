@@ -1,9 +1,10 @@
 Imports System.Windows.Media.Imaging
 
-' --- LINHAS DE REFERÊNCIA ---
+' --- LINHAS E FORMAS DE REFERÊNCIA ---
 ' Desenhadas sobre o vídeo, por vídeo, só na tela: não entram na exportação e somem ao fechar o programa.
-' Com o botão de linhas ligado: clique seleciona, arrastar a linha move, arrastar uma ponta gira e estica
-' (Shift prende a rotação de 15 em 15°), e o painel ajusta cor, espessura, comprimento e rotação.
+' Com o botão ligado: clique seleciona, arrastar move. Linha/seta: as pontas giram e esticam.
+' Formas: a ponta do canto redimensiona e a de cima gira. Shift prende a rotação de 15 em 15°
+' (e no canto deixa largura = altura). O painel ajusta cor, espessura, tamanho, rotação e preenchimento.
 Partial Class MainWindow
 
     Private Shared ReadOnly CoresLinha As Color() = {
@@ -15,9 +16,11 @@ Partial Class MainWindow
         Colors.White,
         Colors.Black}
 
+    Private Const DISTANCIA_GIRO As Double = 26    ' px entre a borda de cima da forma e a ponta de girar
+
     Private modoLinhas As Boolean = False
     Private linhaSelecionada As LinhaReferencia = Nothing
-    Private arrasteLinha As String = ""            ' "corpo", "p1" ou "p2"
+    Private arrasteLinha As String = ""            ' "corpo", "p1", "p2" (linha/seta), "canto", "giro" (formas)
     Private arrasteInicio As Point
     Private arrasteX0 As Double, arrasteY0 As Double
     Private atualizandoPainelLinhas As Boolean = False
@@ -43,22 +46,164 @@ Partial Class MainWindow
         Return New Rect((cw - w) / 2, (ch - h) / 2, w, h)
     End Function
 
-    ' Pontas da linha em pixels da camada: (0) início, (1) fim no sentido do ângulo
-    Private Shared Function PontasLinha(l As LinhaReferencia, area As Rect) As Point()
-        Dim cx = area.X + l.X * area.Width, cy = area.Y + l.Y * area.Height
-        Dim meio = l.Comprimento * area.Width / 2
-        Dim a = l.Angulo * Math.PI / 180
-        Dim dx = Math.Cos(a) * meio, dy = Math.Sin(a) * meio
-        Return {New Point(cx - dx, cy - dy), New Point(cx + dx, cy + dy)}
+    Private Shared Function Centro(l As LinhaReferencia, area As Rect) As Point
+        Return New Point(area.X + l.X * area.Width, area.Y + l.Y * area.Height)
     End Function
 
-    Private Shared Function NovaLinhaShape(p As Point(), pincel As Brush, espessura As Double) As Shapes.Line
+    ' Ponto local da forma (origem no centro, eixos girados com ela) em pixels da camada
+    Private Shared Function ParaTela(c As Point, anguloGraus As Double, lx As Double, ly As Double) As Point
+        Dim a = anguloGraus * Math.PI / 180
+        Dim cs = Math.Cos(a), sn = Math.Sin(a)
+        Return New Point(c.X + lx * cs - ly * sn, c.Y + lx * sn + ly * cs)
+    End Function
+
+    ' Inverso de ParaTela: ponto da camada no sistema local da forma
+    Private Shared Function ParaLocal(c As Point, anguloGraus As Double, p As Point) As Point
+        Dim a = -anguloGraus * Math.PI / 180
+        Dim dx = p.X - c.X, dy = p.Y - c.Y
+        Return New Point(dx * Math.Cos(a) - dy * Math.Sin(a), dx * Math.Sin(a) + dy * Math.Cos(a))
+    End Function
+
+    ' Pontas da linha/seta em pixels da camada: (0) início, (1) fim (onde fica a cabeça da seta)
+    Private Shared Function PontasLinha(l As LinhaReferencia, area As Rect) As Point()
+        Dim c = Centro(l, area)
+        Dim meio = l.Comprimento * area.Width / 2
+        Return {ParaTela(c, l.Angulo, -meio, 0), ParaTela(c, l.Angulo, meio, 0)}
+    End Function
+
+    Private Shared Function NovaLinhaShape(p0 As Point, p1 As Point, pincel As Brush, espessura As Double) As Shapes.Line
         Return New Shapes.Line() With {
-            .X1 = p(0).X, .Y1 = p(0).Y, .X2 = p(1).X, .Y2 = p(1).Y,
+            .X1 = p0.X, .Y1 = p0.Y, .X2 = p1.X, .Y2 = p1.Y,
             .Stroke = pincel, .StrokeThickness = espessura,
             .StrokeStartLineCap = PenLineCap.Round, .StrokeEndLineCap = PenLineCap.Round,
             .IsHitTestVisible = False}
     End Function
+
+    ' Desenho de uma linha ou seta (traço + cabeça), já adicionado à camada
+    Private Sub DesenharTraco(l As LinhaReferencia, p As Point(), pincel As Brush, espessura As Double, Optional opacidade As Double = 1,
+                              Optional tracejado As Boolean = False)
+        Dim fimTraco = p(1)
+        If l.Tipo = TipoForma.Seta Then
+            Dim dx = p(1).X - p(0).X, dy = p(1).Y - p(0).Y
+            Dim compr = Math.Sqrt(dx * dx + dy * dy)
+            If compr > 0.5 Then
+                Dim ux = dx / compr, uy = dy / compr
+                Dim cabeca = Math.Min(compr, Math.Max(12, l.Espessura * 3.5))
+                Dim meiaLarg = cabeca * 0.6
+                Dim baseX = p(1).X - ux * cabeca, baseY = p(1).Y - uy * cabeca
+                Dim ponta As New Shapes.Polygon() With {
+                    .Points = New PointCollection({p(1), New Point(baseX - uy * meiaLarg, baseY + ux * meiaLarg),
+                                                   New Point(baseX + uy * meiaLarg, baseY - ux * meiaLarg)}),
+                    .Fill = If(tracejado, Nothing, pincel), .Stroke = pincel, .StrokeThickness = If(tracejado, espessura, 1),
+                    .StrokeLineJoin = PenLineJoin.Round, .Opacity = opacidade, .IsHitTestVisible = False}
+                If tracejado Then ponta.StrokeDashArray = New DoubleCollection({1, 1})
+                cnvLinhas.Children.Add(ponta)
+                ' O traço termina dentro da cabeça, para a ponta ficar fina
+                fimTraco = New Point(baseX + ux * cabeca * 0.3, baseY + uy * cabeca * 0.3)
+            End If
+        End If
+        Dim traco = NovaLinhaShape(p(0), fimTraco, pincel, espessura)
+        traco.Opacity = opacidade
+        If tracejado Then traco.StrokeDashArray = New DoubleCollection({1, 1})
+        cnvLinhas.Children.Add(traco)
+    End Sub
+
+    ' Retângulo, elipse ou triângulo posicionado e girado sobre a camada
+    Private Shared Function NovaFormaShape(l As LinhaReferencia, area As Rect, traco As Brush, espessura As Double, preenchimento As Brush) As Shapes.Shape
+        Dim w = Math.Max(2, l.Comprimento * area.Width), h = Math.Max(2, l.Altura * area.Width)
+        Dim forma As Shapes.Shape
+        Select Case l.Tipo
+            Case TipoForma.Elipse
+                forma = New Shapes.Ellipse()
+            Case TipoForma.Triangulo
+                forma = New Shapes.Polygon() With {
+                    .Points = New PointCollection({New Point(w / 2, 0), New Point(w, h), New Point(0, h)}),
+                    .StrokeLineJoin = PenLineJoin.Round}
+            Case Else
+                forma = New Shapes.Rectangle()
+        End Select
+        forma.Width = w
+        forma.Height = h
+        forma.Stroke = traco
+        forma.StrokeThickness = espessura
+        forma.Fill = preenchimento
+        forma.IsHitTestVisible = False
+        forma.RenderTransform = New RotateTransform(l.Angulo, w / 2, h / 2)
+        Dim c = Centro(l, area)
+        Canvas.SetLeft(forma, c.X - w / 2)
+        Canvas.SetTop(forma, c.Y - h / 2)
+        Return forma
+    End Function
+
+    Private Function NovaPonta(l As LinhaReferencia, pos As Point, tipo As String, dica As String, cursor As Cursor) As Shapes.Ellipse
+        Dim ponta As New Shapes.Ellipse() With {
+            .Width = 14, .Height = 14, .Fill = Brushes.White,
+            .Stroke = Paleta.Pincel(l.Cor), .StrokeThickness = 3,
+            .Cursor = cursor, .Tag = tipo, .ToolTip = dica}
+        Canvas.SetLeft(ponta, pos.X - 7)
+        Canvas.SetTop(ponta, pos.Y - 7)
+        AddHandler ponta.MouseLeftButtonDown, AddressOf LinhaPonta_MouseLeftButtonDown
+        Return ponta
+    End Function
+
+    ' Fundo de formas e textos conforme a opção (transparente, translúcido ou sólido)
+    Private Shared Function PincelFundo(l As LinhaReferencia) As Brush
+        If Not l.TemFundo OrElse l.Fundo = TipoFundo.Nenhum Then Return Nothing
+        Dim c = l.CorFundoEfetiva
+        If l.Fundo = TipoFundo.Solido Then Return Paleta.Pincel(c)
+        Dim alfa As Byte = If(l.Tipo = TipoForma.Texto, CByte(&HA6), CByte(&H45))
+        Return Paleta.Pincel(Color.FromArgb(alfa, c.R, c.G, c.B))
+    End Function
+
+    ' Caixa do texto (fundo + letras), posicionada e girada sobre a camada; a medida sai em "tamanho"
+    Private Shared Function NovoTexto(l As LinhaReferencia, area As Rect, ByRef tamanho As Size) As Border
+        Dim fonte = Math.Max(6, l.Altura * area.Width)
+        Dim tb As New TextBlock() With {
+            .Text = If(String.IsNullOrEmpty(l.Texto), " ", l.Texto), .Foreground = Paleta.Pincel(l.Cor),
+            .FontSize = fonte, .FontWeight = FontWeights.SemiBold, .TextAlignment = TextAlignment.Center,
+            .FontFamily = New FontFamily("Segoe UI")}
+        If l.Fundo = TipoFundo.Nenhum Then
+            ' Sem fundo: sombra discreta para o texto aparecer sobre qualquer imagem
+            Dim escuro = (l.Cor.R * 0.299 + l.Cor.G * 0.587 + l.Cor.B * 0.114) < 110
+            tb.Effect = New Effects.DropShadowEffect() With {
+                .Color = If(escuro, Colors.White, Colors.Black), .BlurRadius = Math.Max(3, fonte * 0.12),
+                .ShadowDepth = 0, .Opacity = 0.85}
+        End If
+        Dim caixa As New Border() With {
+            .Child = tb, .Background = PincelFundo(l), .IsHitTestVisible = False,
+            .Padding = New Thickness(fonte * 0.3, fonte * 0.08, fonte * 0.3, fonte * 0.12),
+            .CornerRadius = New CornerRadius(fonte * 0.15)}
+        caixa.Measure(New Size(Double.PositiveInfinity, Double.PositiveInfinity))
+        tamanho = caixa.DesiredSize
+        caixa.RenderTransform = New RotateTransform(l.Angulo, tamanho.Width / 2, tamanho.Height / 2)
+        Dim c = Centro(l, area)
+        Canvas.SetLeft(caixa, c.X - tamanho.Width / 2)
+        Canvas.SetTop(caixa, c.Y - tamanho.Height / 2)
+        Return caixa
+    End Function
+
+    ' Retângulo girado no lugar do texto: realce da seleção e área de clique
+    Private Shared Function NovaMolduraTexto(l As LinhaReferencia, area As Rect, tamanho As Size, folga As Double) As Shapes.Rectangle
+        Dim w = tamanho.Width + 2 * folga, h = tamanho.Height + 2 * folga
+        Dim r As New Shapes.Rectangle() With {.Width = w, .Height = h, .IsHitTestVisible = False,
+                                               .RenderTransform = New RotateTransform(l.Angulo, w / 2, h / 2)}
+        Dim c = Centro(l, area)
+        Canvas.SetLeft(r, c.X - w / 2)
+        Canvas.SetTop(r, c.Y - h / 2)
+        Return r
+    End Function
+
+    ' Ponta de girar (acima, com haste) e ponta do canto de uma forma/texto de largura w e altura h
+    Private Sub DesenharPontasForma(l As LinhaReferencia, area As Rect, w As Double, h As Double, dicaCanto As String)
+        Dim c = Centro(l, area)
+        Dim topo = ParaTela(c, l.Angulo, 0, -h / 2)
+        Dim giro = ParaTela(c, l.Angulo, 0, -h / 2 - DISTANCIA_GIRO)
+        Dim haste = NovaLinhaShape(topo, giro, Brushes.White, 1.5)
+        haste.Opacity = 0.8
+        cnvLinhas.Children.Add(haste)
+        cnvLinhas.Children.Add(NovaPonta(l, giro, "giro", "Arraste para girar (Shift: de 15 em 15°)", Cursors.Hand))
+        cnvLinhas.Children.Add(NovaPonta(l, ParaTela(c, l.Angulo, w / 2, h / 2), "canto", dicaCanto, Cursors.SizeNWSE))
+    End Sub
 
     Private Sub DesenharLinhasReferencia()
         If cnvLinhas Is Nothing Then Return
@@ -74,42 +219,81 @@ Partial Class MainWindow
 
         For Each l In lista
             If Not l.Visivel Then Continue For
-            Dim p = PontasLinha(l, area)
             Dim selecionada = modoLinhas AndAlso l Is linhaSelecionada
+            Dim pincel = Paleta.Pincel(l.Cor)
 
-            If selecionada Then
-                ' Contorno claro tracejado em volta da linha selecionada
-                Dim realce = NovaLinhaShape(p, Brushes.White, l.Espessura + 6)
-                realce.Opacity = 0.45
-                realce.StrokeDashArray = New DoubleCollection({1, 1})
-                cnvLinhas.Children.Add(realce)
-            End If
+            If l.Tipo = TipoForma.Texto Then
+                Dim tamanho As Size
+                Dim caixa = NovoTexto(l, area, tamanho)
+                If selecionada Then
+                    Dim realce = NovaMolduraTexto(l, area, tamanho, 4)
+                    realce.Stroke = Brushes.White
+                    realce.StrokeThickness = 1.5
+                    realce.StrokeDashArray = New DoubleCollection({3, 2})
+                    realce.Opacity = 0.8
+                    cnvLinhas.Children.Add(realce)
+                End If
+                cnvLinhas.Children.Add(caixa)
 
-            cnvLinhas.Children.Add(NovaLinhaShape(p, Paleta.Pincel(l.Cor), l.Espessura))
+                If modoLinhas Then
+                    Dim alvo = NovaMolduraTexto(l, area, tamanho, 4)
+                    alvo.Fill = Brushes.Transparent
+                    alvo.IsHitTestVisible = True
+                    alvo.Cursor = Cursors.SizeAll
+                    alvo.Tag = l
+                    alvo.ToolTip = "Arraste para mover"
+                    AddHandler alvo.MouseLeftButtonDown, AddressOf LinhaCorpo_MouseLeftButtonDown
+                    cnvLinhas.Children.Add(alvo)
+                End If
 
-            If modoLinhas Then
-                ' Área de clique mais larga que o traço, para linhas finas serem fáceis de pegar
-                Dim alvo = NovaLinhaShape(p, Brushes.Transparent, Math.Max(16, l.Espessura + 12))
-                alvo.IsHitTestVisible = True
-                alvo.Cursor = Cursors.SizeAll
-                alvo.Tag = l
-                alvo.ToolTip = "Arraste para mover"
-                AddHandler alvo.MouseLeftButtonDown, AddressOf LinhaCorpo_MouseLeftButtonDown
-                cnvLinhas.Children.Add(alvo)
-            End If
+                If selecionada Then DesenharPontasForma(l, area, tamanho.Width, tamanho.Height, "Arraste para mudar o tamanho da letra")
 
-            If selecionada Then
-                For i = 0 To 1
-                    Dim ponta As New Shapes.Ellipse() With {
-                        .Width = 14, .Height = 14, .Fill = Brushes.White,
-                        .Stroke = Paleta.Pincel(l.Cor), .StrokeThickness = 3,
-                        .Cursor = Cursors.Cross, .Tag = If(i = 0, "p1", "p2"),
-                        .ToolTip = "Arraste para girar e esticar (Shift: de 15 em 15°)"}
-                    Canvas.SetLeft(ponta, p(i).X - 7)
-                    Canvas.SetTop(ponta, p(i).Y - 7)
-                    AddHandler ponta.MouseLeftButtonDown, AddressOf LinhaPonta_MouseLeftButtonDown
-                    cnvLinhas.Children.Add(ponta)
-                Next
+            ElseIf l.EhForma Then
+                If selecionada Then
+                    ' Contorno claro tracejado em volta da forma selecionada
+                    Dim realce = NovaFormaShape(l, area, Brushes.White, l.Espessura + 6, Nothing)
+                    realce.Opacity = 0.45
+                    realce.StrokeDashArray = New DoubleCollection({1, 1})
+                    cnvLinhas.Children.Add(realce)
+                End If
+                cnvLinhas.Children.Add(NovaFormaShape(l, area, pincel, l.Espessura, PincelFundo(l)))
+
+                If modoLinhas Then
+                    ' Área de clique: contorno largo e o interior inteiro
+                    Dim alvo = NovaFormaShape(l, area, Brushes.Transparent, Math.Max(16, l.Espessura + 12), Brushes.Transparent)
+                    alvo.IsHitTestVisible = True
+                    alvo.Cursor = Cursors.SizeAll
+                    alvo.Tag = l
+                    alvo.ToolTip = "Arraste para mover"
+                    AddHandler alvo.MouseLeftButtonDown, AddressOf LinhaCorpo_MouseLeftButtonDown
+                    cnvLinhas.Children.Add(alvo)
+                End If
+
+                If selecionada Then
+                    DesenharPontasForma(l, area, l.Comprimento * area.Width, l.Altura * area.Width,
+                                        "Arraste para redimensionar (Shift: largura = altura)")
+                End If
+            Else
+                Dim p = PontasLinha(l, area)
+                If selecionada Then DesenharTraco(l, p, Brushes.White, l.Espessura + 6, 0.45, True)
+                DesenharTraco(l, p, pincel, l.Espessura)
+
+                If modoLinhas Then
+                    ' Área de clique mais larga que o traço, para linhas finas serem fáceis de pegar
+                    Dim alvo = NovaLinhaShape(p(0), p(1), Brushes.Transparent, Math.Max(16, l.Espessura + 12))
+                    alvo.IsHitTestVisible = True
+                    alvo.Cursor = Cursors.SizeAll
+                    alvo.Tag = l
+                    alvo.ToolTip = "Arraste para mover"
+                    AddHandler alvo.MouseLeftButtonDown, AddressOf LinhaCorpo_MouseLeftButtonDown
+                    cnvLinhas.Children.Add(alvo)
+                End If
+
+                If selecionada Then
+                    Const DICA_PONTA = "Arraste para girar e esticar (Shift: de 15 em 15°)"
+                    cnvLinhas.Children.Add(NovaPonta(l, p(0), "p1", DICA_PONTA, Cursors.Cross))
+                    cnvLinhas.Children.Add(NovaPonta(l, p(1), "p2", DICA_PONTA, Cursors.Cross))
+                End If
             End If
         Next
     End Sub
@@ -117,14 +301,26 @@ Partial Class MainWindow
     ' --- Painel ---
 
     Private Sub MontarCoresLinha()
-        wrapCoresLinha.Children.Clear()
-        For Each c In CoresLinha
-            Dim amostra As New Border() With {
-                .Width = 20, .Height = 20, .CornerRadius = New CornerRadius(10), .Margin = New Thickness(0, 0, 6, 0),
-                .Background = Paleta.Pincel(c), .BorderBrush = Brushes.White, .BorderThickness = New Thickness(1),
-                .Cursor = Cursors.Hand, .Tag = c}
-            AddHandler amostra.MouseLeftButtonDown, AddressOf CorLinha_MouseLeftButtonDown
-            wrapCoresLinha.Children.Add(amostra)
+        For Each par In {Tuple.Create(wrapCoresLinha, False), Tuple.Create(wrapCoresFundo, True)}
+            par.Item1.Children.Clear()
+            For Each c In CoresLinha
+                Dim amostra As New Border() With {
+                    .Width = 20, .Height = 20, .CornerRadius = New CornerRadius(10), .Margin = New Thickness(0, 0, 6, 0),
+                    .Background = Paleta.Pincel(c), .BorderBrush = Brushes.White, .BorderThickness = New Thickness(1),
+                    .Cursor = Cursors.Hand, .Tag = c}
+                If par.Item2 Then
+                    AddHandler amostra.MouseLeftButtonDown, AddressOf CorFundoLinha_MouseLeftButtonDown
+                Else
+                    AddHandler amostra.MouseLeftButtonDown, AddressOf CorLinha_MouseLeftButtonDown
+                End If
+                par.Item1.Children.Add(amostra)
+            Next
+        Next
+    End Sub
+
+    Private Shared Sub MarcarAmostra(painel As Panel, cor As Color)
+        For Each amostra As Border In painel.Children
+            amostra.BorderThickness = New Thickness(If(DirectCast(amostra.Tag, Color) = cor, 3, 1))
         Next
     End Sub
 
@@ -134,35 +330,80 @@ Partial Class MainWindow
         Dim lista = LinhasDoVideo()
         Dim qtd = If(lista Is Nothing, 0, lista.Count)
         Dim l = linhaSelecionada
+        Dim forma = l IsNot Nothing AndAlso l.EhForma
+        Dim texto = l IsNot Nothing AndAlso l.Tipo = TipoForma.Texto
+        Dim comFundo = l IsNot Nothing AndAlso l.TemFundo
 
-        btnAdicionarLinha.IsEnabled = videoAtual IsNot Nothing
+        pnlAdicionarForma.IsEnabled = videoAtual IsNot Nothing
         btnExcluirLinha.IsEnabled = l IsNot Nothing
         pnlLinhaProps.IsEnabled = l IsNot Nothing
         pnlLinhaProps.Opacity = If(l IsNot Nothing, 1, 0.45)
+        ' Cada tipo mostra só os ajustes que fazem sentido para ele
+        grdLinhaTexto.Visibility = If(texto, Visibility.Visible, Visibility.Collapsed)
+        grdLinhaEspessura.Visibility = If(texto, Visibility.Collapsed, Visibility.Visible)
+        grdLinhaComprimento.Visibility = If(texto, Visibility.Collapsed, Visibility.Visible)
+        lblRotuloComprimento.Text = If(forma, "Largura", "Comprimento")
+        grdLinhaAltura.Visibility = If(forma OrElse texto, Visibility.Visible, Visibility.Collapsed)
+        lblRotuloAltura.Text = If(texto, "Tamanho", "Altura")
+        sldLinhaAltura.Maximum = If(texto, 30, 150)
+        grdLinhaFundo.Visibility = If(comFundo, Visibility.Visible, Visibility.Collapsed)
+        grdLinhaCorFundo.Visibility = If(comFundo AndAlso l.Fundo <> TipoFundo.Nenhum, Visibility.Visible, Visibility.Collapsed)
 
         If qtd = 0 Then
-            lblLinhasDica.Text = "Nenhuma linha neste vídeo. Clique em Nova para adicionar."
+            lblLinhasDica.Text = "Nada neste vídeo ainda. Escolha acima o que adicionar."
         ElseIf l Is Nothing Then
-            lblLinhasDica.Text = If(qtd = 1, "1 linha neste vídeo.", $"{qtd} linhas neste vídeo.") & " Clique numa linha para editar."
+            lblLinhasDica.Text = "Clique num item (no vídeo ou na lista) para editar."
+        ElseIf texto Then
+            lblLinhasDica.Text = "Arraste para mover; a ponta do canto muda o tamanho e a de cima gira."
+        ElseIf forma Then
+            lblLinhasDica.Text = "Arraste para mover; a ponta do canto redimensiona e a de cima gira."
         Else
-            lblLinhasDica.Text = "Arraste a linha para mover e as pontas para girar e esticar."
+            lblLinhasDica.Text = "Arraste para mover e as pontas para girar e esticar."
         End If
 
         If l IsNot Nothing Then
             sldLinhaEspessura.Value = l.Espessura
-            sldLinhaComprimento.Value = Math.Max(sldLinhaComprimento.Minimum, Math.Min(sldLinhaComprimento.Maximum, l.Comprimento * 100))
+            sldLinhaComprimento.Value = Limitar(l.Comprimento * 100, sldLinhaComprimento)
+            sldLinhaAltura.Value = Limitar(l.Altura * 100, sldLinhaAltura)
             sldLinhaRotacao.Value = l.Angulo
-            For Each amostra As Border In wrapCoresLinha.Children
-                Dim igual = DirectCast(amostra.Tag, Color) = l.Cor
-                amostra.BorderThickness = New Thickness(If(igual, 3, 1))
-            Next
+            ' Só reescreve o campo se mudou (não tira o cursor do lugar enquanto se digita)
+            If texto AndAlso txtLinhaTexto.Text <> l.Texto Then txtLinhaTexto.Text = l.Texto
+            rbFundoNenhum.IsChecked = (l.Fundo = TipoFundo.Nenhum)
+            rbFundoTranslucido.IsChecked = (l.Fundo = TipoFundo.Translucido)
+            rbFundoSolido.IsChecked = (l.Fundo = TipoFundo.Solido)
+            MarcarAmostra(wrapCoresLinha, l.Cor)
+            MarcarAmostra(wrapCoresFundo, l.CorFundoEfetiva)
         End If
+        ' Saiu do texto com o cursor no campo: devolve o teclado aos atalhos do player
+        If Not texto AndAlso txtLinhaTexto.IsKeyboardFocusWithin Then Keyboard.ClearFocus()
         AtualizarTextosLinha()
         MontarListaLinhas()
         atualizandoPainelLinhas = False
     End Sub
 
-    ' Lista das linhas do vídeo: bolinha da cor, nome, ângulo/comprimento, olho (ocultar) e lixeira
+    Private Shared Function Limitar(valor As Double, s As Slider) As Double
+        Return Math.Max(s.Minimum, Math.Min(s.Maximum, valor))
+    End Function
+
+    Private Sub AtualizarTextosLinha()
+        Dim l = linhaSelecionada
+        lblLinhaEspessura.Text = If(l Is Nothing, "", $"{l.Espessura:0} px")
+        lblLinhaComprimento.Text = If(l Is Nothing, "", $"{l.Comprimento * 100:0}%")
+        lblLinhaAltura.Text = If(l Is Nothing, "", If(l.Tipo = TipoForma.Texto, $"{l.Altura * 100:0.#}%", $"{l.Altura * 100:0}%"))
+        lblLinhaRotacao.Text = If(l Is Nothing, "", $"{l.Angulo:0}°")
+    End Sub
+
+    Private Shared Function ResumoLinha(l As LinhaReferencia) As String
+        If l.Tipo = TipoForma.Texto Then
+            Dim t = If(l.Texto, "").Replace(vbCr, "").Replace(vbLf, " ").Trim()
+            If t.Length > 14 Then t = t.Substring(0, 13) & "…"
+            Return ChrW(&H201C) & t & ChrW(&H201D)   ' aspas curvas (no VB elas fechariam a string literal)
+        End If
+        If l.EhForma Then Return $"{l.Comprimento * 100:0}×{l.Altura * 100:0}% · {l.Angulo:0}°"
+        Return $"{l.Angulo:0}° · {l.Comprimento * 100:0}%"
+    End Function
+
+    ' Lista das formas do vídeo: bolinha da cor, nome, medidas, olho (ocultar) e lixeira
     Private Sub MontarListaLinhas()
         pnlListaLinhas.Children.Clear()
         Dim lista = LinhasDoVideo()
@@ -173,10 +414,16 @@ Partial Class MainWindow
         svListaLinhas.Visibility = Visibility.Visible
 
         Dim estiloBotao = DirectCast(FindResource("BotaoListaLinha"), Style)
+        Dim contagem As New Dictionary(Of TipoForma, Integer)()
         For i = 0 To lista.Count - 1
             Dim l = lista(i)
             Dim selecionada = l Is linhaSelecionada
             Dim opaco = If(l.Visivel, 1.0, 0.45)
+            ' Numeração por tipo: Linha 1, Linha 2, Seta 1…
+            Dim n As Integer = 0
+            contagem.TryGetValue(l.Tipo, n)
+            n += 1
+            contagem(l.Tipo) = n
 
             Dim grade As New Grid()
             grade.ColumnDefinitions.Add(New ColumnDefinition() With {.Width = GridLength.Auto})
@@ -192,13 +439,13 @@ Partial Class MainWindow
             grade.Children.Add(bolinha)
 
             Dim nome As New TextBlock() With {
-                .Text = $"Linha {i + 1}", .Foreground = Brushes.White, .FontSize = 11.5, .Opacity = opaco,
+                .Text = $"{l.NomeTipo} {n}", .Foreground = Brushes.White, .FontSize = 11.5, .Opacity = opaco,
                 .FontWeight = If(selecionada, FontWeights.SemiBold, FontWeights.Normal), .VerticalAlignment = VerticalAlignment.Center}
             Grid.SetColumn(nome, 1)
             grade.Children.Add(nome)
 
             Dim info As New TextBlock() With {
-                .Text = $"{l.Angulo:0}° · {l.Comprimento * 100:0}%", .Foreground = New SolidColorBrush(Color.FromArgb(&HB3, 255, 255, 255)),
+                .Text = ResumoLinha(l), .Foreground = New SolidColorBrush(Color.FromArgb(&HB3, 255, 255, 255)),
                 .FontSize = 10.5, .Margin = New Thickness(6, 0, 4, 0), .VerticalAlignment = VerticalAlignment.Center, .Opacity = opaco}
             Grid.SetColumn(info, 2)
             grade.Children.Add(info)
@@ -206,14 +453,14 @@ Partial Class MainWindow
             Dim btnOlho As New Button() With {
                 .Style = estiloBotao, .Tag = l,
                 .Content = If(l.Visivel, ChrW(&HE7B3).ToString(), ChrW(&HED1A).ToString()),
-                .ToolTip = If(l.Visivel, "Ocultar esta linha", "Mostrar esta linha")}
+                .ToolTip = If(l.Visivel, "Ocultar", "Mostrar")}
             AddHandler btnOlho.Click, AddressOf BtnOlhoLinha_Click
             Grid.SetColumn(btnOlho, 3)
             grade.Children.Add(btnOlho)
 
             Dim btnLixo As New Button() With {
                 .Style = estiloBotao, .Tag = l, .Content = ChrW(&HE74D).ToString(),
-                .Foreground = New SolidColorBrush(Color.FromRgb(&HFF, &H6B, &H61)), .ToolTip = "Excluir esta linha"}
+                .Foreground = New SolidColorBrush(Color.FromRgb(&HFF, &H6B, &H61)), .ToolTip = "Excluir"}
             AddHandler btnLixo.Click, AddressOf BtnLixoLinha_Click
             Grid.SetColumn(btnLixo, 4)
             grade.Children.Add(btnLixo)
@@ -228,7 +475,7 @@ Partial Class MainWindow
         Next
     End Sub
 
-    ' Clique num item da lista: seleciona a linha (uma linha oculta volta a aparecer)
+    ' Clique num item da lista: seleciona (uma forma oculta volta a aparecer)
     Private Sub ItemListaLinha_MouseLeftButtonDown(sender As Object, e As MouseButtonEventArgs)
         e.Handled = True
         Dim l = TryCast(DirectCast(sender, FrameworkElement).Tag, LinhaReferencia)
@@ -243,7 +490,7 @@ Partial Class MainWindow
         Dim l = TryCast(DirectCast(sender, FrameworkElement).Tag, LinhaReferencia)
         If l Is Nothing Then Return
         l.Visivel = Not l.Visivel
-        ' Linha oculta não fica selecionada (não dá para arrastar o que não aparece)
+        ' Oculta não fica selecionada (não dá para arrastar o que não aparece)
         If Not l.Visivel AndAlso linhaSelecionada Is l Then linhaSelecionada = Nothing
         DesenharLinhasReferencia()
         AtualizarPainelLinhas()
@@ -258,13 +505,6 @@ Partial Class MainWindow
         arrasteLinha = ""
         DesenharLinhasReferencia()
         AtualizarPainelLinhas()
-    End Sub
-
-    Private Sub AtualizarTextosLinha()
-        Dim l = linhaSelecionada
-        lblLinhaEspessura.Text = If(l Is Nothing, "", $"{l.Espessura:0} px")
-        lblLinhaComprimento.Text = If(l Is Nothing, "", $"{l.Comprimento * 100:0}%")
-        lblLinhaRotacao.Text = If(l Is Nothing, "", $"{l.Angulo:0}°")
     End Sub
 
     Private Sub BtnLinhas_Checked(sender As Object, e As RoutedEventArgs)
@@ -283,7 +523,7 @@ Partial Class MainWindow
         DesenharLinhasReferencia()
     End Sub
 
-    ' Troca de vídeo: cada vídeo tem as próprias linhas
+    ' Troca de vídeo: cada vídeo tem as próprias formas
     Private Sub AtualizarLinhasDoVideo()
         If btnLinhas Is Nothing Then Return
         linhaSelecionada = Nothing
@@ -294,18 +534,63 @@ Partial Class MainWindow
         AtualizarPainelLinhas()
     End Sub
 
-    Private Sub BtnAdicionarLinha_Click(sender As Object, e As RoutedEventArgs)
+    Private Sub BtnAdicionarForma_Click(sender As Object, e As RoutedEventArgs)
         Dim lista = LinhasDoVideo()
         If lista Is Nothing Then Return
-        ' Cada nova linha um pouco abaixo da anterior, para não ficarem empilhadas
         Dim nova As New LinhaReferencia() With {
-            .Y = 0.3 + 0.1 * (lista.Count Mod 5),
+            .Y = 0.3 + 0.1 * (lista.Count Mod 5),   ' cada nova um pouco abaixo da anterior, para não empilhar
             .Cor = ultimaCorLinha, .Espessura = ultimaEspessuraLinha}
+        If sender Is btnAddSeta Then
+            nova.Tipo = TipoForma.Seta : nova.Comprimento = 0.25
+        ElseIf sender Is btnAddRetangulo Then
+            nova.Tipo = TipoForma.Retangulo : nova.Comprimento = 0.25 : nova.Altura = 0.15
+        ElseIf sender Is btnAddElipse Then
+            nova.Tipo = TipoForma.Elipse : nova.Comprimento = 0.2 : nova.Altura = 0.2
+        ElseIf sender Is btnAddTriangulo Then
+            nova.Tipo = TipoForma.Triangulo : nova.Comprimento = 0.2 : nova.Altura = 0.17
+        ElseIf sender Is btnAddTexto Then
+            nova.Tipo = TipoForma.Texto : nova.Altura = 0.05 : nova.Texto = "Texto"
+        End If
         lista.Add(nova)
         linhaSelecionada = nova
         DesenharLinhasReferencia()
         AtualizarPainelLinhas()
+        ' Texto novo: já deixa o campo pronto para digitar por cima
+        If nova.Tipo = TipoForma.Texto Then
+            Dispatcher.BeginInvoke(Threading.DispatcherPriority.Input, Sub()
+                                                                            txtLinhaTexto.Focus()
+                                                                            txtLinhaTexto.SelectAll()
+                                                                        End Sub)
+        End If
     End Sub
+
+    Private Sub TxtLinhaTexto_TextChanged(sender As Object, e As TextChangedEventArgs)
+        If atualizandoPainelLinhas OrElse linhaSelecionada Is Nothing OrElse linhaSelecionada.Tipo <> TipoForma.Texto Then Return
+        linhaSelecionada.Texto = txtLinhaTexto.Text
+        DesenharLinhasReferencia()
+        MontarListaLinhas()
+    End Sub
+
+    Private Sub RbFundoLinha_Checked(sender As Object, e As RoutedEventArgs)
+        If atualizandoPainelLinhas OrElse linhaSelecionada Is Nothing Then Return
+        linhaSelecionada.Fundo = If(sender Is rbFundoSolido, TipoFundo.Solido,
+                                 If(sender Is rbFundoTranslucido, TipoFundo.Translucido, TipoFundo.Nenhum))
+        DesenharLinhasReferencia()
+        AtualizarPainelLinhas()
+    End Sub
+
+    Private Sub CorFundoLinha_MouseLeftButtonDown(sender As Object, e As MouseButtonEventArgs)
+        e.Handled = True
+        If linhaSelecionada Is Nothing Then Return
+        linhaSelecionada.CorFundo = DirectCast(DirectCast(sender, Border).Tag, Color)
+        DesenharLinhasReferencia()
+        AtualizarPainelLinhas()
+    End Sub
+
+    ' Com o cursor no campo de texto, as teclas são do campo (não viram atalhos do player)
+    Private Function DigitandoTextoLinha() As Boolean
+        Return txtLinhaTexto IsNot Nothing AndAlso txtLinhaTexto.IsKeyboardFocusWithin
+    End Function
 
     Private Sub BtnExcluirLinha_Click(sender As Object, e As RoutedEventArgs)
         ExcluirLinhaSelecionada()
@@ -339,11 +624,14 @@ Partial Class MainWindow
             ultimaEspessuraLinha = linhaSelecionada.Espessura
         ElseIf sender Is sldLinhaComprimento Then
             linhaSelecionada.Comprimento = sldLinhaComprimento.Value / 100.0
+        ElseIf sender Is sldLinhaAltura Then
+            linhaSelecionada.Altura = sldLinhaAltura.Value / 100.0
         ElseIf sender Is sldLinhaRotacao Then
             linhaSelecionada.Angulo = Math.Round(sldLinhaRotacao.Value)
         End If
         DesenharLinhasReferencia()
         AtualizarTextosLinha()
+        MontarListaLinhas()
     End Sub
 
     ' Cliques no painel não chegam ao vídeo (que alternaria play/pausa)
@@ -357,9 +645,10 @@ Partial Class MainWindow
         DesenharLinhasReferencia()
     End Sub
 
-    ' Clique fora das linhas: tira a seleção (e não dá play/pausa)
+    ' Clique fora das formas: tira a seleção (e não dá play/pausa)
     Private Sub CnvLinhas_MouseLeftButtonDown(sender As Object, e As MouseButtonEventArgs)
         e.Handled = True
+        If DigitandoTextoLinha() Then Keyboard.ClearFocus()
         If linhaSelecionada IsNot Nothing Then
             linhaSelecionada = Nothing
             DesenharLinhasReferencia()
@@ -371,6 +660,7 @@ Partial Class MainWindow
         e.Handled = True
         Dim l = TryCast(DirectCast(sender, FrameworkElement).Tag, LinhaReferencia)
         If l Is Nothing Then Return
+        If DigitandoTextoLinha() Then Keyboard.ClearFocus()
         linhaSelecionada = l
         arrasteLinha = "corpo"
         arrasteInicio = e.GetPosition(cnvLinhas)
@@ -385,8 +675,18 @@ Partial Class MainWindow
         e.Handled = True
         If linhaSelecionada Is Nothing Then Return
         arrasteLinha = CStr(DirectCast(sender, FrameworkElement).Tag)
+        ' Texto: o canto escala a letra na proporção da distância ao centro (guarda o ponto de partida)
+        If arrasteLinha = "canto" AndAlso linhaSelecionada.Tipo = TipoForma.Texto Then
+            Dim area = AreaVideoLinhas()
+            Dim tamanho As Size
+            NovoTexto(linhaSelecionada, area, tamanho)
+            arrasteTamanho0 = linhaSelecionada.Altura
+            arrasteDistancia0 = Math.Max(1, Math.Sqrt((tamanho.Width / 2) ^ 2 + (tamanho.Height / 2) ^ 2))
+        End If
         cnvLinhas.CaptureMouse()
     End Sub
+
+    Private arrasteTamanho0 As Double, arrasteDistancia0 As Double
 
     Private Sub CnvLinhas_MouseMove(sender As Object, e As MouseEventArgs)
         If arrasteLinha = "" OrElse linhaSelecionada Is Nothing OrElse e.LeftButton <> MouseButtonState.Pressed Then Return
@@ -394,29 +694,55 @@ Partial Class MainWindow
         If area.IsEmpty OrElse area.Width <= 0 OrElse area.Height <= 0 Then Return
         Dim l = linhaSelecionada
         Dim pos = e.GetPosition(cnvLinhas)
+        Dim shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)
 
-        If arrasteLinha = "corpo" Then
-            l.X = Math.Max(0, Math.Min(1, arrasteX0 + (pos.X - arrasteInicio.X) / area.Width))
-            l.Y = Math.Max(0, Math.Min(1, arrasteY0 + (pos.Y - arrasteInicio.Y) / area.Height))
-        Else
-            ' A outra ponta fica parada; a linha passa a ir dela até o mouse
-            Dim p = PontasLinha(l, area)
-            Dim arrastandoInicio = (arrasteLinha = "p1")
-            Dim fixa = If(arrastandoInicio, p(1), p(0))
-            Dim inicio = If(arrastandoInicio, pos, fixa)
-            Dim fim = If(arrastandoInicio, fixa, pos)
-            Dim compr = Math.Max(4, Math.Sqrt((fim.X - inicio.X) ^ 2 + (fim.Y - inicio.Y) ^ 2))
-            Dim ang = Math.Atan2(fim.Y - inicio.Y, fim.X - inicio.X) * 180 / Math.PI
-            If Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) Then ang = Math.Round(ang / 15) * 15
-            Dim a = ang * Math.PI / 180
-            Dim meioX = Math.Cos(a) * compr / 2, meioY = Math.Sin(a) * compr / 2
-            Dim cx = If(arrastandoInicio, fixa.X - meioX, fixa.X + meioX)
-            Dim cy = If(arrastandoInicio, fixa.Y - meioY, fixa.Y + meioY)
-            l.Angulo = NormalizarAngulo(ang)
-            l.Comprimento = compr / area.Width
-            l.X = (cx - area.X) / area.Width
-            l.Y = (cy - area.Y) / area.Height
-        End If
+        Select Case arrasteLinha
+            Case "corpo"
+                l.X = Math.Max(0, Math.Min(1, arrasteX0 + (pos.X - arrasteInicio.X) / area.Width))
+                l.Y = Math.Max(0, Math.Min(1, arrasteY0 + (pos.Y - arrasteInicio.Y) / area.Height))
+
+            Case "canto"
+                If l.Tipo = TipoForma.Texto Then
+                    Dim c = Centro(l, area)
+                    Dim dist = Math.Sqrt((pos.X - c.X) ^ 2 + (pos.Y - c.Y) ^ 2)
+                    l.Altura = Math.Max(0.008, Math.Min(0.3, arrasteTamanho0 * dist / arrasteDistancia0))
+                    Exit Select
+                End If
+                ' Redimensiona em torno do centro, nos eixos da própria forma
+                Dim local = ParaLocal(Centro(l, area), l.Angulo, pos)
+                Dim w = Math.Max(6, 2 * Math.Abs(local.X)), h = Math.Max(6, 2 * Math.Abs(local.Y))
+                If shift Then
+                    w = Math.Max(w, h) : h = w
+                End If
+                l.Comprimento = w / area.Width
+                l.Altura = h / area.Width
+
+            Case "giro"
+                ' A ponta fica acima da forma: o ângulo do mouse em volta do centro, mais 90°
+                Dim c = Centro(l, area)
+                Dim ang = Math.Atan2(pos.Y - c.Y, pos.X - c.X) * 180 / Math.PI + 90
+                If shift Then ang = Math.Round(ang / 15) * 15
+                l.Angulo = NormalizarAngulo(ang)
+
+            Case Else
+                ' Linha/seta: a outra ponta fica parada; a linha passa a ir dela até o mouse
+                Dim p = PontasLinha(l, area)
+                Dim arrastandoInicio = (arrasteLinha = "p1")
+                Dim fixa = If(arrastandoInicio, p(1), p(0))
+                Dim inicio = If(arrastandoInicio, pos, fixa)
+                Dim fim = If(arrastandoInicio, fixa, pos)
+                Dim compr = Math.Max(4, Math.Sqrt((fim.X - inicio.X) ^ 2 + (fim.Y - inicio.Y) ^ 2))
+                Dim ang = Math.Atan2(fim.Y - inicio.Y, fim.X - inicio.X) * 180 / Math.PI
+                If shift Then ang = Math.Round(ang / 15) * 15
+                Dim a = ang * Math.PI / 180
+                Dim meioX = Math.Cos(a) * compr / 2, meioY = Math.Sin(a) * compr / 2
+                Dim cx = If(arrastandoInicio, fixa.X - meioX, fixa.X + meioX)
+                Dim cy = If(arrastandoInicio, fixa.Y - meioY, fixa.Y + meioY)
+                l.Angulo = NormalizarAngulo(ang)
+                l.Comprimento = compr / area.Width
+                l.X = (cx - area.X) / area.Width
+                l.Y = (cy - area.Y) / area.Height
+        End Select
 
         DesenharLinhasReferencia()
         AtualizarPainelLinhas()
@@ -436,7 +762,7 @@ Partial Class MainWindow
         Return g
     End Function
 
-    ' Delete com o modo de linhas ligado apaga a linha selecionada
+    ' Delete com o modo ligado apaga a forma selecionada
     Private Function TratarTeclaLinhas(e As KeyEventArgs) As Boolean
         If Not modoLinhas OrElse linhaSelecionada Is Nothing Then Return False
         If e.Key <> Key.Delete Then Return False

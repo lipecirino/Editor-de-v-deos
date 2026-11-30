@@ -255,27 +255,78 @@
                             Background="#E61C1C1E" CornerRadius="10" Padding="12,10" Width="270"
                             MouseLeftButtonDown="PnlLinhas_MouseLeftButtonDown">
                         <StackPanel>
-                            <Grid Margin="0,0,0,6">
+                            <Grid Margin="0,0,0,8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="Linhas de referência" Foreground="White" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
-                                <Button Name="btnAdicionarLinha" Grid.Column="1" Content="Nova" Tag="&#xE710;" Height="26" Padding="8,0" FontSize="11"
-                                        Style="{StaticResource BotaoPrimario}" Focusable="False" Click="BtnAdicionarLinha_Click"
-                                        ToolTip="Adiciona uma linha no centro do vídeo"/>
-                                <Button Name="btnExcluirLinha" Grid.Column="2" Tag="&#xE74D;" Width="30" Height="26" Padding="0" Margin="6,0,0,0"
+                                <TextBlock Text="Linhas e formas" Foreground="White" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
+                                <Button Name="btnExcluirLinha" Grid.Column="1" Tag="&#xE74D;" Width="30" Height="26" Padding="0"
                                         Style="{StaticResource BotaoPerigo}" Focusable="False" Click="BtnExcluirLinha_Click"
-                                        ToolTip="Excluir a linha selecionada (Delete)"/>
+                                        ToolTip="Excluir a forma selecionada (Delete)"/>
                             </Grid>
+                            <!-- Adicionar: um botão por forma (ícones vetoriais na cor do texto do botão) -->
+                            <StackPanel Name="pnlAdicionarForma" Orientation="Horizontal" Margin="0,0,0,8">
+                                <Button Name="btnAddLinha" Width="36" Height="30" Padding="0" Style="{StaticResource BotaoArredondado}" Focusable="False"
+                                        Click="BtnAdicionarForma_Click" ToolTip="Adicionar linha">
+                                    <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24">
+                                        <Path Data="M4,20 L20,4" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </Canvas></Viewbox>
+                                </Button>
+                                <Button Name="btnAddSeta" Width="36" Height="30" Padding="0" Margin="4,0,0,0" Style="{StaticResource BotaoArredondado}" Focusable="False"
+                                        Click="BtnAdicionarForma_Click" ToolTip="Adicionar seta">
+                                    <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24">
+                                        <Path Data="M4,20 L19,5 M10,5 L19,5 L19,14" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </Canvas></Viewbox>
+                                </Button>
+                                <Button Name="btnAddRetangulo" Width="36" Height="30" Padding="0" Margin="4,0,0,0" Style="{StaticResource BotaoArredondado}" Focusable="False"
+                                        Click="BtnAdicionarForma_Click" ToolTip="Adicionar retângulo">
+                                    <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24">
+                                        <Path Data="M3,6 L21,6 L21,18 L3,18 Z" StrokeThickness="2.4" StrokeLineJoin="Round"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </Canvas></Viewbox>
+                                </Button>
+                                <Button Name="btnAddElipse" Width="36" Height="30" Padding="0" Margin="4,0,0,0" Style="{StaticResource BotaoArredondado}" Focusable="False"
+                                        Click="BtnAdicionarForma_Click" ToolTip="Adicionar círculo / elipse">
+                                    <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24">
+                                        <Path Data="M3,12 A9,9 0 1 0 21,12 A9,9 0 1 0 3,12 Z" StrokeThickness="2.4"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </Canvas></Viewbox>
+                                </Button>
+                                <Button Name="btnAddTriangulo" Width="36" Height="30" Padding="0" Margin="4,0,0,0" Style="{StaticResource BotaoArredondado}" Focusable="False"
+                                        Click="BtnAdicionarForma_Click" ToolTip="Adicionar triângulo">
+                                    <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24">
+                                        <Path Data="M12,3 L21,20 L3,20 Z" StrokeThickness="2.4" StrokeLineJoin="Round"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </Canvas></Viewbox>
+                                </Button>
+                                <Button Name="btnAddTexto" Width="36" Height="30" Padding="0" Margin="4,0,0,0" Style="{StaticResource BotaoArredondado}" Focusable="False"
+                                        Click="BtnAdicionarForma_Click" ToolTip="Adicionar texto">
+                                    <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24">
+                                        <Path Data="M4,5 L20,5 M12,5 L12,20" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </Canvas></Viewbox>
+                                </Button>
+                            </StackPanel>
                             <TextBlock Name="lblLinhasDica" Foreground="#B3FFFFFF" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                            <!-- Lista das linhas do vídeo: clicar seleciona; olho oculta/mostra; lixeira exclui -->
+                            <!-- Lista das formas do vídeo: clicar seleciona; olho oculta/mostra; lixeira exclui -->
                             <ScrollViewer Name="svListaLinhas" MaxHeight="132" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                           Margin="0,0,0,8" Focusable="False" Visibility="Collapsed">
                                 <StackPanel Name="pnlListaLinhas"/>
                             </ScrollViewer>
                             <StackPanel Name="pnlLinhaProps">
+                                <!-- Texto: só para o tipo texto (Enter quebra a linha) -->
+                                <Grid Name="grdLinhaTexto" Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="78"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Texto" Foreground="#B3FFFFFF" FontSize="11" VerticalAlignment="Top" Margin="0,4,0,0"/>
+                                    <TextBox Name="txtLinhaTexto" Grid.Column="1" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="70"
+                                             VerticalScrollBarVisibility="Auto" FontSize="12" Padding="4,2" TextChanged="TxtLinhaTexto_TextChanged"/>
+                                </Grid>
                                 <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="78"/>
@@ -284,7 +335,7 @@
                                     <TextBlock Text="Cor" Foreground="#B3FFFFFF" FontSize="11" VerticalAlignment="Center"/>
                                     <WrapPanel Name="wrapCoresLinha" Grid.Column="1"/>
                                 </Grid>
-                                <Grid Margin="0,0,0,2">
+                                <Grid Name="grdLinhaEspessura" Margin="0,0,0,2">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="78"/>
                                         <ColumnDefinition Width="*"/>
@@ -295,16 +346,28 @@
                                             Height="24" Focusable="False" Style="{StaticResource SliderYoutube}" ValueChanged="SldLinha_ValueChanged"/>
                                     <TextBlock Name="lblLinhaEspessura" Grid.Column="2" Foreground="White" FontSize="11" TextAlignment="Right" VerticalAlignment="Center"/>
                                 </Grid>
-                                <Grid Margin="0,0,0,2">
+                                <Grid Name="grdLinhaComprimento" Margin="0,0,0,2">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="78"/>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="44"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Comprimento" Foreground="#B3FFFFFF" FontSize="11" VerticalAlignment="Center"/>
+                                    <TextBlock Name="lblRotuloComprimento" Text="Comprimento" Foreground="#B3FFFFFF" FontSize="11" VerticalAlignment="Center"/>
                                     <Slider Name="sldLinhaComprimento" Grid.Column="1" Minimum="2" Maximum="150" SmallChange="1" LargeChange="5"
                                             Height="24" Focusable="False" Style="{StaticResource SliderYoutube}" ValueChanged="SldLinha_ValueChanged"/>
                                     <TextBlock Name="lblLinhaComprimento" Grid.Column="2" Foreground="White" FontSize="11" TextAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                                <!-- Altura das formas; no texto vira o tamanho da letra -->
+                                <Grid Name="grdLinhaAltura" Margin="0,0,0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="78"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="44"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Name="lblRotuloAltura" Text="Altura" Foreground="#B3FFFFFF" FontSize="11" VerticalAlignment="Center"/>
+                                    <Slider Name="sldLinhaAltura" Grid.Column="1" Minimum="2" Maximum="150" SmallChange="1" LargeChange="5"
+                                            Height="24" Focusable="False" Style="{StaticResource SliderYoutube}" ValueChanged="SldLinha_ValueChanged"/>
+                                    <TextBlock Name="lblLinhaAltura" Grid.Column="2" Foreground="White" FontSize="11" TextAlignment="Right" VerticalAlignment="Center"/>
                                 </Grid>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -316,6 +379,30 @@
                                     <Slider Name="sldLinhaRotacao" Grid.Column="1" Minimum="-180" Maximum="180" SmallChange="1" LargeChange="15"
                                             Height="24" Focusable="False" Style="{StaticResource SliderYoutube}" ValueChanged="SldLinha_ValueChanged"/>
                                     <TextBlock Name="lblLinhaRotacao" Grid.Column="2" Foreground="White" FontSize="11" TextAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                                <!-- Fundo: formas e texto -->
+                                <Grid Name="grdLinhaFundo" Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="78"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Fundo" Foreground="#B3FFFFFF" FontSize="11" VerticalAlignment="Center"/>
+                                    <WrapPanel Grid.Column="1">
+                                        <RadioButton Name="rbFundoNenhum" GroupName="FundoLinha" Content="Transparente" Foreground="White" FontSize="11" Margin="0,0,10,0"
+                                                     Focusable="False" Checked="RbFundoLinha_Checked"/>
+                                        <RadioButton Name="rbFundoTranslucido" GroupName="FundoLinha" Content="Translúcido" Foreground="White" FontSize="11" Margin="0,0,10,0"
+                                                     Focusable="False" Checked="RbFundoLinha_Checked"/>
+                                        <RadioButton Name="rbFundoSolido" GroupName="FundoLinha" Content="Sólido" Foreground="White" FontSize="11"
+                                                     Focusable="False" Checked="RbFundoLinha_Checked"/>
+                                    </WrapPanel>
+                                </Grid>
+                                <Grid Name="grdLinhaCorFundo" Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="78"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Cor do fundo" Foreground="#B3FFFFFF" FontSize="11" VerticalAlignment="Center"/>
+                                    <WrapPanel Name="wrapCoresFundo" Grid.Column="1"/>
                                 </Grid>
                             </StackPanel>
                         </StackPanel>
@@ -459,7 +546,7 @@
                         <ToggleButton Name="btnLinhas" IsEnabled="False" Padding="0" Width="40" Height="35" Margin="4,0,0,0"
                                       Style="{StaticResource BotaoArredondadoToggle}" Focusable="False"
                                       Checked="BtnLinhas_Checked" Unchecked="BtnLinhas_Unchecked"
-                                      ToolTip="Linhas de referência sobre o vídeo (só na tela)">
+                                      ToolTip="Linhas, setas e formas de referência sobre o vídeo (só na tela)">
                             <Viewbox Width="16" Height="16">
                                 <Canvas Width="24" Height="24">
                                     <Path Data="M5,19 L19,5 M2,19 A3,3 0 1 0 8,19 A3,3 0 1 0 2,19 Z M16,5 A3,3 0 1 0 22,5 A3,3 0 1 0 16,5 Z"
@@ -1282,4 +1369,4 @@
             </Border>
         </Grid>
 </Grid>  <!-- fecha grid coluna direita -->
-</Window>
+</Window>

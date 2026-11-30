@@ -3030,6 +3030,9 @@ Partial Class MainWindow
         ' Se o DataGrid estiver em modo de edição de célula, não interceptar setas
         Dim editandoCelula As Boolean = modoCronoAtivo AndAlso editandoCelulaCrono
 
+        ' Digitando no texto de uma forma de referência: as teclas ficam com o campo
+        If DigitandoTextoLinha() Then Return False
+
         ' Delete apaga a linha de referência selecionada
         If Not editandoCelula AndAlso TratarTeclaLinhas(e) Then Return True
 

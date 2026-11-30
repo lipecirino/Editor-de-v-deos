@@ -45,16 +45,70 @@ Public Class SegmentoCorte
     End Property
 End Class
 
-' --- LINHA DE REFERÊNCIA (só visual) ---
-' Posição e comprimento em frações do vídeo exibido, para acompanhar o redimensionamento da janela
+' --- LINHA / FORMA DE REFERÊNCIA (só visual) ---
+Public Enum TipoForma
+    Linha
+    Seta
+    Retangulo
+    Elipse
+    Triangulo
+    Texto
+End Enum
+
+' Fundo de formas e textos
+Public Enum TipoFundo
+    Nenhum
+    Translucido
+    Solido
+End Enum
+
+' Posição e tamanho em frações do vídeo exibido, para acompanhar o redimensionamento da janela.
+' Comprimento e Altura são frações da LARGURA do vídeo (um quadrado continua quadrado em qualquer tamanho).
 Public Class LinhaReferencia
+    Public Property Tipo As TipoForma = TipoForma.Linha
     Public Property X As Double = 0.5             ' centro, fração da largura do vídeo
     Public Property Y As Double = 0.5             ' centro, fração da altura do vídeo
-    Public Property Comprimento As Double = 0.4   ' fração da largura do vídeo
-    Public Property Angulo As Double = 0          ' graus, sentido horário (0 = horizontal)
-    Public Property Espessura As Double = 3       ' pixels na tela
+    Public Property Comprimento As Double = 0.4   ' linha/seta: comprimento; formas: largura
+    Public Property Altura As Double = 0.2        ' formas: altura; texto: tamanho da letra
+    Public Property Angulo As Double = 0          ' graus, sentido horário (0 = horizontal; seta aponta para a direita)
+    Public Property Espessura As Double = 3       ' pixels na tela (linhas, setas e contorno das formas)
     Public Property Cor As Color = Color.FromRgb(&HFF, &H3B, &H30)
+    Public Property Fundo As TipoFundo = TipoFundo.Nenhum   ' formas e texto
+    Public Property CorFundo As Color? = Nothing  ' vazio: a cor da forma (formas) ou preto (texto)
+    Public Property Texto As String = "Texto"
     Public Property Visivel As Boolean = True     ' oculta pela lista sem excluir
+
+    Public ReadOnly Property TemFundo As Boolean
+        Get
+            Return EhForma OrElse Tipo = TipoForma.Texto
+        End Get
+    End Property
+
+    Public ReadOnly Property CorFundoEfetiva As Color
+        Get
+            If CorFundo.HasValue Then Return CorFundo.Value
+            Return If(Tipo = TipoForma.Texto, Colors.Black, Cor)
+        End Get
+    End Property
+
+    Public ReadOnly Property EhForma As Boolean
+        Get
+            Return Tipo = TipoForma.Retangulo OrElse Tipo = TipoForma.Elipse OrElse Tipo = TipoForma.Triangulo
+        End Get
+    End Property
+
+    Public ReadOnly Property NomeTipo As String
+        Get
+            Select Case Tipo
+                Case TipoForma.Seta : Return "Seta"
+                Case TipoForma.Retangulo : Return "Retângulo"
+                Case TipoForma.Elipse : Return "Elipse"
+                Case TipoForma.Triangulo : Return "Triângulo"
+                Case TipoForma.Texto : Return "Texto"
+                Case Else : Return "Linha"
+            End Select
+        End Get
+    End Property
 End Class
 
 ' --- CLASSE DE DADOS INDIVIDUAIS ---
