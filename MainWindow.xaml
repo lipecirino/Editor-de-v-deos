@@ -671,10 +671,6 @@
                             <ToggleButton Name="btnConverterComprimento" Content="Converter para comprimento" Tag="&#xE8A7;" Margin="0,0,6,0" Style="{StaticResource BotaoArredondadoToggle}"
                                           Checked="BtnConverterComprimento_Checked" Unchecked="BtnConverterComprimento_Unchecked"
                                           ToolTip="Exibir a duração calculada como comprimento em milímetros"/>
-                            <ToggleButton Name="btnVerTodasCrono" Content="Ver todas" Tag="&#xE7B3;" Margin="0,0,6,0" Style="{StaticResource BotaoArredondadoToggle}" Click="BtnVerTodasCrono_Click"
-                                          ToolTip="Mostrar na timeline as barras de tempo de todas as operações"/>
-                            <Button Name="btnNovaOperacao" Content="Operação" Tag="&#xE710;" Style="{StaticResource BotaoArredondado}" Click="BtnNovaOperacao_Click"
-                                    ToolTip="Adicionar uma nova linha de operação"/>
                             <Button Name="btnExportarCrono" Content="Exportar CSV" Tag="&#xE896;" Margin="6,0,0,0" Style="{StaticResource BotaoArredondado}" Click="BtnExportarCrono_Click"/>
                             <Button Name="btnLimparCrono" Content="Limpar" Tag="&#xE894;" Margin="6,0,0,0" Style="{StaticResource BotaoPerigo}" Click="BtnLimparCrono_Click"
                                     ToolTip="Remove todas as operações deste vídeo"/>
@@ -703,7 +699,11 @@
                         <Button Name="btnCronoFrameProx" Tag="&#xE76C;" Width="36" Height="28" Padding="0" Margin="4,0,0,0" Style="{StaticResource BotaoArredondado}"
                                 Click="BtnCronoFrameProx_Click" ToolTip="Próximo frame"/>
                         <Button Name="btnCronoRegistrar" Content="Registrar tempo" Tag="&#xE7C1;" Height="28" Margin="12,0,0,0" Padding="14,0" Style="{StaticResource BotaoPrimario}"
-                                Click="BtnCronoRegistrar_Click" ToolTip="Registra o tempo atual na célula selecionada"/>
+                                ToolTip="Registra o tempo atual na célula selecionada"/>
+                        <Button Name="btnNovaOperacao" Content="Operação" Tag="&#xE710;" Margin="6,0,0,0" Style="{StaticResource BotaoArredondado}" Click="BtnNovaOperacao_Click"
+                                ToolTip="Adicionar uma nova linha de operação"/>
+                        <ToggleButton Name="btnVerTodasCrono" Content="Ver todas" Tag="&#xE7B3;" Margin="6,0,0,0" Style="{StaticResource BotaoArredondadoToggle}" Click="BtnVerTodasCrono_Click"
+                                      ToolTip="Mostrar na timeline as barras de tempo de todas as operações"/>
                         <TextBlock Name="lblPassoComprimento" Text="Passo (mm):" Visibility="Collapsed" Margin="18,0,4,0" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSecundario}"/>
                         <TextBox Name="txtPassoComprimento" Width="70" Height="28" Visibility="Collapsed" VerticalContentAlignment="Center" Padding="5,0"
                                  ToolTip="Passo em milímetros" TextChanged="ComprimentoParametro_TextChanged"/>
