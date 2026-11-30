@@ -11,6 +11,7 @@ Public Class RenomearVideoWindow
     Private ReadOnly txtNome As TextBox
     Private ReadOnly lblErro As TextBlock
     Private ReadOnly btnOk As Button
+    Private ReadOnly _validadorExtra As Func(Of String, String)
 
     Private Shared ReadOnly Reservados As String() = {"CON", "PRN", "AUX", "NUL",
         "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
@@ -23,7 +24,9 @@ Public Class RenomearVideoWindow
     End Property
 
     Public Sub New(nomeAtual As String, Optional titulo As String = "Renomear vídeo",
-                   Optional descricao As String = "Novo nome (só vale na tela e na exportação; o arquivo original não é alterado):")
+                   Optional descricao As String = "Novo nome (só vale na tela e na exportação; o arquivo original não é alterado):",
+                   Optional validadorExtra As Func(Of String, String) = Nothing)
+        _validadorExtra = validadorExtra
         Title = titulo
         Width = 420
         SizeToContent = SizeToContent.Height
@@ -64,6 +67,7 @@ Public Class RenomearVideoWindow
 
     Private Sub Validar(sender As Object, e As TextChangedEventArgs)
         Dim erro As String = ValidarNome(txtNome.Text)
+        If String.IsNullOrEmpty(erro) AndAlso _validadorExtra IsNot Nothing Then erro = _validadorExtra(txtNome.Text.Trim())
         lblErro.Text = erro
         btnOk.IsEnabled = String.IsNullOrEmpty(erro)
     End Sub

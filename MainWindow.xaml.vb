@@ -1275,33 +1275,42 @@ Partial Class MainWindow
         Dim travado = Object.ReferenceEquals(seg, segmentoTravado)
         Dim estiloIcone = DirectCast(FindResource("BotaoIconeCard"), Style)
 
+        ' Linha 1 (só o nome, em destaque) e linha 2 (número, intervalo, duração e ações)
         Dim grade As New Grid()
+        grade.RowDefinitions.Add(New RowDefinition() With {.Height = GridLength.Auto})
+        grade.RowDefinitions.Add(New RowDefinition() With {.Height = GridLength.Auto})
         For Each larg In {GridLength.Auto, New GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto, GridLength.Auto}
             grade.ColumnDefinitions.Add(New ColumnDefinition() With {.Width = larg})
         Next
 
+        ' Sem nome próprio, vale o nome do vídeo + a parte (o mesmo que vira o nome do arquivo ao exportar)
+        Dim nomeBase = If(videoAtual IsNot Nothing, videoAtual.NomeBase, "")
+        Dim nomeExibido = If(modoCronoAtivo OrElse emPreview OrElse String.IsNullOrWhiteSpace(nomeBase),
+                             If(String.IsNullOrWhiteSpace(seg.Nome), $"Parte {indice + 1}", seg.Nome.Trim()),
+                             NomeArquivoParte(nomeBase, seg, indice))
+        Dim titulo As New TextBlock() With {
+            .Text = nomeExibido, .FontSize = 14, .FontWeight = FontWeights.SemiBold,
+            .TextTrimming = TextTrimming.CharacterEllipsis, .Margin = New Thickness(2, 0, 0, 6), .ToolTip = nomeExibido}
+        titulo.SetResourceReference(TextBlock.ForegroundProperty, "CorTexto")
+        Grid.SetColumnSpan(titulo, 5)
+        grade.Children.Add(titulo)
+
         ' Número em círculo na cor do segmento (a mesma do círculo na linha do tempo)
         Dim numero As New Border() With {
-            .Width = 26, .Height = 26, .CornerRadius = New CornerRadius(13), .Background = cor,
-            .Margin = New Thickness(0, 0, 9, 0), .VerticalAlignment = VerticalAlignment.Center,
-            .Child = New TextBlock() With {.Text = (indice + 1).ToString(), .Foreground = Brushes.White, .FontSize = 12,
+            .Width = 24, .Height = 24, .CornerRadius = New CornerRadius(12), .Background = cor,
+            .Margin = New Thickness(0, 0, 8, 0), .VerticalAlignment = VerticalAlignment.Center,
+            .Child = New TextBlock() With {.Text = (indice + 1).ToString(), .Foreground = Brushes.White, .FontSize = 11.5,
                 .FontWeight = FontWeights.Bold, .HorizontalAlignment = HorizontalAlignment.Center, .VerticalAlignment = VerticalAlignment.Center}}
+        Grid.SetRow(numero, 1)
         grade.Children.Add(numero)
 
-        ' Nome (ou "Parte N") e, abaixo, o intervalo
-        Dim titulo As New TextBlock() With {
-            .Text = If(String.IsNullOrWhiteSpace(seg.Nome), $"Parte {indice + 1}", seg.Nome),
-            .FontSize = 12, .FontWeight = FontWeights.SemiBold, .TextTrimming = TextTrimming.CharacterEllipsis}
-        titulo.SetResourceReference(TextBlock.ForegroundProperty, "CorTexto")
         Dim intervalo As New TextBlock() With {
-            .Text = $"{FormatarTempo(seg.Inicio)}  →  {FormatarTempo(seg.Fim)}", .FontSize = 10.5,
-            .FontFamily = New FontFamily("Consolas"), .Margin = New Thickness(0, 1, 0, 0)}
+            .Text = $"{FormatarTempo(seg.Inicio)}  →  {FormatarTempo(seg.Fim)}", .FontSize = 11,
+            .FontFamily = New FontFamily("Consolas"), .VerticalAlignment = VerticalAlignment.Center}
         intervalo.SetResourceReference(TextBlock.ForegroundProperty, "CorTextoSecundario")
-        Dim textos As New StackPanel() With {.VerticalAlignment = VerticalAlignment.Center}
-        textos.Children.Add(titulo)
-        textos.Children.Add(intervalo)
-        Grid.SetColumn(textos, 1)
-        grade.Children.Add(textos)
+        Grid.SetRow(intervalo, 1)
+        Grid.SetColumn(intervalo, 1)
+        grade.Children.Add(intervalo)
 
         ' Duração em pílula (com cadeado quando o segmento está travado)
         Dim duracao As New StackPanel() With {.Orientation = Orientation.Horizontal}
@@ -1319,12 +1328,14 @@ Partial Class MainWindow
             .CornerRadius = New CornerRadius(8), .Padding = New Thickness(7, 2, 7, 2), .Margin = New Thickness(8, 0, 4, 0),
             .VerticalAlignment = VerticalAlignment.Center, .Child = duracao, .ToolTip = "Duração do segmento"}
         pilula.SetResourceReference(Border.BackgroundProperty, "CorFundoCinza")
+        Grid.SetRow(pilula, 1)
         Grid.SetColumn(pilula, 2)
         grade.Children.Add(pilula)
 
         If Not emPreview AndAlso Not modoCronoAtivo Then
             Dim btnR As New Button() With {.Style = estiloIcone, .Content = ChrW(&HE70F), .Tag = seg, .ToolTip = "Renomear este segmento"}
             AddHandler btnR.Click, AddressOf BtnRenomearSegmento_Click
+            Grid.SetRow(btnR, 1)
             Grid.SetColumn(btnR, 3)
             grade.Children.Add(btnR)
         End If
@@ -1332,13 +1343,14 @@ Partial Class MainWindow
             Dim btnX As New Button() With {.Style = estiloIcone, .Content = ChrW(&HE74D), .Tag = seg, .ToolTip = "Remover este segmento"}
             btnX.SetResourceReference(Control.ForegroundProperty, "CorVermelho")
             AddHandler btnX.Click, AddressOf BtnRemoverSegmento_Click
+            Grid.SetRow(btnX, 1)
             Grid.SetColumn(btnX, 4)
             grade.Children.Add(btnX)
         End If
 
         Dim card As New Border() With {
-            .Width = 232, .CornerRadius = New CornerRadius(10), .Cursor = Cursors.Hand, .Tag = seg,
-            .BorderThickness = New Thickness(If(travado, 2, 1)), .Padding = New Thickness(If(travado, 7, 8), If(travado, 5, 6), 4, If(travado, 5, 6)),
+            .Width = 270, .CornerRadius = New CornerRadius(10), .Cursor = Cursors.Hand, .Tag = seg,
+            .BorderThickness = New Thickness(If(travado, 2, 1)), .Padding = New Thickness(If(travado, 9, 10), If(travado, 7, 8), 5, If(travado, 5, 6)),
             .Margin = New Thickness(0, 0, 8, 8), .Child = grade,
             .ToolTip = If(travado, "Clique para destravar a reprodução", "Clique para travar a reprodução neste segmento")}
         card.SetResourceReference(Border.BackgroundProperty, If(travado, "CorFundoSuave", "CorCartao"))
@@ -3535,12 +3547,33 @@ Partial Class MainWindow
         Return If(String.IsNullOrWhiteSpace(seg.Nome), $"_parte{indice + 1}", "_" & seg.Nome.Trim())
     End Function
 
+    ' Nome que o segmento terá (o próprio ou o padrão "vídeo_parteN") não pode repetir o de outro segmento do vídeo.
+    ' "novo" vazio significa voltar ao padrão, que também pode colidir com um nome dado a outro segmento.
+    Private Function ErroNomeSegmentoRepetido(seg As SegmentoCorte, novo As String) As String
+        If videoAtual Is Nothing Then Return ""
+        Dim segs = videoAtual.Segmentos
+        Dim indice = segs.IndexOf(seg)
+        If indice < 0 Then Return ""
+        Dim nomeBase = videoAtual.NomeBase
+        Dim candidato As String = If(String.IsNullOrWhiteSpace(novo), nomeBase & $"_parte{indice + 1}", novo.Trim())
+        For i = 0 To segs.Count - 1
+            If i = indice Then Continue For
+            Dim outro = NomeArquivoParte(nomeBase, segs(i), i)
+            If String.Equals(outro, candidato, StringComparison.OrdinalIgnoreCase) Then
+                Return $"Já existe um segmento chamado ""{outro}"" (segmento {i + 1}). Escolha outro nome."
+            End If
+        Next
+        Return ""
+    End Function
+
     Private Sub BtnRenomearSegmento_Click(sender As Object, e As RoutedEventArgs)
         Dim fe = TryCast(sender, FrameworkElement)
         Dim seg = If(fe IsNot Nothing, TryCast(fe.Tag, SegmentoCorte), Nothing)
         If seg Is Nothing OrElse modoCronoAtivo Then Return
+        Dim nomeBase = If(videoAtual IsNot Nothing, videoAtual.NomeBase, "")
         Dim dlg As New RenomearVideoWindow(seg.Nome, "Renomear segmento",
-            "Nome do segmento (opcional; vira o nome do arquivo ao exportar). Deixe vazio para usar o padrão:") With {.Owner = Me}
+            "Nome do segmento (vira o nome do arquivo ao exportar). Deixe vazio para usar """ & nomeBase & "_parteN"":",
+            Function(novo) ErroNomeSegmentoRepetido(seg, novo)) With {.Owner = Me}
         If dlg.ShowDialog() = True Then
             seg.Nome = dlg.NovoNome
             AtualizarSegmentosVisuais()
