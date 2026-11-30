@@ -378,7 +378,7 @@
                                 Style="{StaticResource BotaoArredondado}"
                                 Click="BtnConfigAtalhos_Click"
                                 ToolTip="Configurar atalhos de teclado"/>
-                        <Button Name="btnTema" Tag="&#xE708;" Padding="0" Width="40" Height="35" Margin="4,0,0,0"
+                        <Button Name="btnTema" Padding="0" Width="40" Height="35" Margin="4,0,0,0"
                                 Style="{StaticResource BotaoArredondado}"
                                 Click="BtnTema_Click"
                                 ToolTip="Mudar para o modo escuro"/>

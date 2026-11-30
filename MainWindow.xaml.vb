@@ -3163,7 +3163,16 @@ Partial Class MainWindow
 
     ' Ícone mostra a ação disponível: sol no modo escuro (voltar ao claro), lua no claro
     Private Sub AtualizarIconeTema()
-        btnTema.Tag = If(Tema.Escuro, ChrW(&HE706), ChrW(&HE708))
+        ' Ícone desenhado em vetor (não depende de fonte de ícones): lua ou sol, na cor do texto do botão
+        Dim desenho As New Shapes.Path() With {
+            .Data = Geometry.Parse(If(Tema.Escuro,
+                "M12,8 A4,4 0 1 0 12,16 A4,4 0 1 0 12,8 Z M12,2 L12,4 M12,20 L12,22 M2,12 L4,12 M20,12 L22,12 M4.9,4.9 L6.3,6.3 M17.7,17.7 L19.1,19.1 M4.9,19.1 L6.3,17.7 M17.7,6.3 L19.1,4.9",
+                "M21,12.8 A9,9 0 1 1 11.2,3 A7,7 0 0 0 21,12.8 Z")),
+            .StrokeThickness = 2, .StrokeLineJoin = PenLineJoin.Round, .StrokeStartLineCap = PenLineCap.Round, .StrokeEndLineCap = PenLineCap.Round}
+        desenho.SetResourceReference(Shapes.Shape.StrokeProperty, "CorAzul")
+        Dim tela As New Canvas() With {.Width = 24, .Height = 24}
+        tela.Children.Add(desenho)
+        btnTema.Content = New Viewbox() With {.Width = 18, .Height = 18, .Child = tela}
         btnTema.ToolTip = If(Tema.Escuro, "Mudar para o modo claro", "Mudar para o modo escuro")
     End Sub
 
