@@ -1268,6 +1268,85 @@ Partial Class MainWindow
         AtualizarMarcaTempoCrono()
     End Sub
 
+    ' Card de um segmento. Clicar trava/destrava a reprodução nele; o travado ganha borda na cor do segmento
+    ' e um cadeado. Ações (renomear/remover) ficam discretas e só valem quando a edição está liberada.
+    Private Function CriarCardSegmento(seg As SegmentoCorte, indice As Integer, emPreview As Boolean) As Border
+        Dim cor = CorSegmento(indice)
+        Dim travado = Object.ReferenceEquals(seg, segmentoTravado)
+        Dim estiloIcone = DirectCast(FindResource("BotaoIconeCard"), Style)
+
+        Dim grade As New Grid()
+        For Each larg In {GridLength.Auto, New GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto, GridLength.Auto}
+            grade.ColumnDefinitions.Add(New ColumnDefinition() With {.Width = larg})
+        Next
+
+        ' Número em círculo na cor do segmento (a mesma do círculo na linha do tempo)
+        Dim numero As New Border() With {
+            .Width = 26, .Height = 26, .CornerRadius = New CornerRadius(13), .Background = cor,
+            .Margin = New Thickness(0, 0, 9, 0), .VerticalAlignment = VerticalAlignment.Center,
+            .Child = New TextBlock() With {.Text = (indice + 1).ToString(), .Foreground = Brushes.White, .FontSize = 12,
+                .FontWeight = FontWeights.Bold, .HorizontalAlignment = HorizontalAlignment.Center, .VerticalAlignment = VerticalAlignment.Center}}
+        grade.Children.Add(numero)
+
+        ' Nome (ou "Parte N") e, abaixo, o intervalo
+        Dim titulo As New TextBlock() With {
+            .Text = If(String.IsNullOrWhiteSpace(seg.Nome), $"Parte {indice + 1}", seg.Nome),
+            .FontSize = 12, .FontWeight = FontWeights.SemiBold, .TextTrimming = TextTrimming.CharacterEllipsis}
+        titulo.SetResourceReference(TextBlock.ForegroundProperty, "CorTexto")
+        Dim intervalo As New TextBlock() With {
+            .Text = $"{FormatarTempo(seg.Inicio)}  →  {FormatarTempo(seg.Fim)}", .FontSize = 10.5,
+            .FontFamily = New FontFamily("Consolas"), .Margin = New Thickness(0, 1, 0, 0)}
+        intervalo.SetResourceReference(TextBlock.ForegroundProperty, "CorTextoSecundario")
+        Dim textos As New StackPanel() With {.VerticalAlignment = VerticalAlignment.Center}
+        textos.Children.Add(titulo)
+        textos.Children.Add(intervalo)
+        Grid.SetColumn(textos, 1)
+        grade.Children.Add(textos)
+
+        ' Duração em pílula (com cadeado quando o segmento está travado)
+        Dim duracao As New StackPanel() With {.Orientation = Orientation.Horizontal}
+        If travado Then
+            Dim cadeado As New TextBlock() With {
+                .Text = ChrW(&HE72E), .FontFamily = CType(FindResource("FonteIcones"), FontFamily), .FontSize = 10,
+                .Margin = New Thickness(0, 0, 4, 0), .VerticalAlignment = VerticalAlignment.Center, .Foreground = cor}
+            duracao.Children.Add(cadeado)
+        End If
+        Dim txtDuracao As New TextBlock() With {.Text = FormatarTempo(seg.Duracao), .FontSize = 10.5, .FontWeight = FontWeights.SemiBold,
+                                                .FontFamily = New FontFamily("Consolas"), .VerticalAlignment = VerticalAlignment.Center}
+        txtDuracao.SetResourceReference(TextBlock.ForegroundProperty, "CorTexto")
+        duracao.Children.Add(txtDuracao)
+        Dim pilula As New Border() With {
+            .CornerRadius = New CornerRadius(8), .Padding = New Thickness(7, 2, 7, 2), .Margin = New Thickness(8, 0, 4, 0),
+            .VerticalAlignment = VerticalAlignment.Center, .Child = duracao, .ToolTip = "Duração do segmento"}
+        pilula.SetResourceReference(Border.BackgroundProperty, "CorFundoCinza")
+        Grid.SetColumn(pilula, 2)
+        grade.Children.Add(pilula)
+
+        If Not emPreview AndAlso Not modoCronoAtivo Then
+            Dim btnR As New Button() With {.Style = estiloIcone, .Content = ChrW(&HE70F), .Tag = seg, .ToolTip = "Renomear este segmento"}
+            AddHandler btnR.Click, AddressOf BtnRenomearSegmento_Click
+            Grid.SetColumn(btnR, 3)
+            grade.Children.Add(btnR)
+        End If
+        If Not emPreview Then
+            Dim btnX As New Button() With {.Style = estiloIcone, .Content = ChrW(&HE74D), .Tag = seg, .ToolTip = "Remover este segmento"}
+            btnX.SetResourceReference(Control.ForegroundProperty, "CorVermelho")
+            AddHandler btnX.Click, AddressOf BtnRemoverSegmento_Click
+            Grid.SetColumn(btnX, 4)
+            grade.Children.Add(btnX)
+        End If
+
+        Dim card As New Border() With {
+            .Width = 232, .CornerRadius = New CornerRadius(10), .Cursor = Cursors.Hand, .Tag = seg,
+            .BorderThickness = New Thickness(If(travado, 2, 1)), .Padding = New Thickness(If(travado, 7, 8), If(travado, 5, 6), 4, If(travado, 5, 6)),
+            .Margin = New Thickness(0, 0, 8, 8), .Child = grade,
+            .ToolTip = If(travado, "Clique para destravar a reprodução", "Clique para travar a reprodução neste segmento")}
+        card.SetResourceReference(Border.BackgroundProperty, If(travado, "CorFundoSuave", "CorCartao"))
+        If travado Then card.BorderBrush = cor Else card.SetResourceReference(Border.BorderBrushProperty, "CorBorda")
+        AddHandler card.MouseLeftButtonDown, AddressOf SegmentoTag_MouseLeftButtonDown
+        Return card
+    End Function
+
     Private Sub AtualizarSegmentosVisuais()
         ' Indicador de cortes na galeria e bloqueio da cronoanálise (só vale em vídeo já cortado)
         If videoAtual IsNot Nothing Then videoAtual.TemCortes = TemCortesNoVideo()
@@ -1327,38 +1406,9 @@ Partial Class MainWindow
             Return
         End If
 
-        ' Chips de edição (um por segmento, com botão de remover)
+        ' Cards de edição (um por segmento): número na cor do segmento, nome ou "Parte N", tempos, duração e ações
         For i = 0 To segs.Count - 1
-            Dim seg = segs(i)
-            Dim cor = CorSegmento(i)
-
-            Dim nomeSeg As String = If(String.IsNullOrWhiteSpace(seg.Nome), "", seg.Nome & " · ")
-            Dim txt As New TextBlock() With {
-                .Text = $"{i + 1}:  {nomeSeg}{FormatarTempo(seg.Inicio)} → {FormatarTempo(seg.Fim)}  ({FormatarTempo(seg.Duracao)})",
-                .VerticalAlignment = VerticalAlignment.Center, .FontSize = 11, .Foreground = Brushes.White}
-            Dim btnX As New Button() With {
-                .Content = ChrW(&HE711), .FontFamily = CType(FindResource("FonteIcones"), FontFamily), .Width = 18, .Height = 18, .FontSize = 9, .Margin = New Thickness(6, 0, 0, 0),
-                .Foreground = Brushes.White, .Background = Brushes.Transparent, .BorderThickness = New Thickness(0),
-                .Cursor = Cursors.Hand, .Tag = seg, .ToolTip = "Remover este segmento"}
-            AddHandler btnX.Click, AddressOf BtnRemoverSegmento_Click
-            Dim painel As New StackPanel() With {.Orientation = Orientation.Horizontal}
-            painel.Children.Add(txt)
-            If Not emPreview AndAlso Not modoCronoAtivo Then
-                Dim btnR As New Button() With {
-                    .Content = ChrW(&HE70F), .FontFamily = CType(FindResource("FonteIcones"), FontFamily), .Width = 18, .Height = 18, .FontSize = 9, .Margin = New Thickness(6, 0, 0, 0),
-                    .Foreground = Brushes.White, .Background = Brushes.Transparent, .BorderThickness = New Thickness(0),
-                    .Cursor = Cursors.Hand, .Tag = seg, .ToolTip = "Renomear este segmento"}
-                AddHandler btnR.Click, AddressOf BtnRenomearSegmento_Click
-                painel.Children.Add(btnR)
-            End If
-            If Not emPreview Then painel.Children.Add(btnX)
-            Dim chip As New Border() With {
-                .Background = cor, .CornerRadius = New CornerRadius(10), .Cursor = Cursors.Hand, .Tag = seg,
-                .BorderBrush = Brushes.Black, .BorderThickness = New Thickness(If(Object.ReferenceEquals(seg, segmentoTravado), 2, 0)),
-                .ToolTip = "Clique para travar/destravar a reprodução neste segmento",
-                .Padding = New Thickness(10, 2, 4, 2), .Margin = New Thickness(0, 0, 6, 4), .Child = painel}
-            AddHandler chip.MouseLeftButtonDown, AddressOf SegmentoTag_MouseLeftButtonDown
-            wrapSegmentos.Children.Add(chip)
+            wrapSegmentos.Children.Add(CriarCardSegmento(segs(i), i, emPreview))
         Next
 
         Dim rmin = slLinhaTempo.Minimum, rmax = slLinhaTempo.Maximum
