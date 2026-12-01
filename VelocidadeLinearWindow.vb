@@ -1,3 +1,4 @@
+Imports System.IO
 Imports System.Windows.Media
 Imports System.Windows.Media.Effects
 Imports System.Windows.Shapes
@@ -8,7 +9,7 @@ Imports System.Windows.Shapes
 Friend Class VelocidadeLinearWindow
     Inherits Window
 
-    Private Const PxPorMm As Double = 96.0 / 25.4
+    Private Const PxPorMmNominal As Double = 96.0 / 25.4
     Private Const Diametro As Double = 26
     Private Const Margem As Double = 16          ' respiro ao redor do cartão (para a sombra)
     Private Const Recuo As Double = 36           ' margem interna do cartão
@@ -23,6 +24,44 @@ Friend Class VelocidadeLinearWindow
     Private _velocidadeMmS As Double
     Private _posicaoBase As Double      ' posição (px) no instante em que a velocidade foi trocada
     Private _largura As Double          ' largura útil do cartão
+    Private ReadOnly _regua As New Canvas()
+    Private ReadOnly _dica As TextBlock
+    Private _pxPorMm As Double = EscalaSalva()
+    Private _redesenharRegua As Action
+
+    ' Escala calibrada pelo usuário (px por mm), guardada entre sessões; sem calibração vale o nominal de 96 DPI
+    Private Shared ReadOnly ArquivoEscala As String = System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EditorDeVideos", "escala_regua.txt")
+
+    Private Shared Function EscalaSalva() As Double
+        Try
+            Dim v As Double
+            If File.Exists(ArquivoEscala) AndAlso Double.TryParse(File.ReadAllText(ArquivoEscala).Trim(),
+                    Globalization.NumberStyles.Float, Globalization.CultureInfo.InvariantCulture, v) AndAlso
+                    v > PxPorMmNominal * 0.3 AndAlso v < PxPorMmNominal * 3 Then Return v
+        Catch
+        End Try
+        Return PxPorMmNominal
+    End Function
+
+    Private Sub SalvarEscala()
+        Try
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(ArquivoEscala))
+            If Math.Abs(_pxPorMm - PxPorMmNominal) < 0.0001 Then
+                If File.Exists(ArquivoEscala) Then File.Delete(ArquivoEscala)
+            Else
+                File.WriteAllText(ArquivoEscala, _pxPorMm.ToString("R", Globalization.CultureInfo.InvariantCulture))
+            End If
+        Catch
+        End Try
+    End Sub
+
+    ' Ajusta a escala (fator multiplicativo; 0 restaura o nominal) e redesenha a régua
+    Private Sub AjustarEscala(fator As Double)
+        _pxPorMm = If(fator = 0, PxPorMmNominal, Math.Max(PxPorMmNominal * 0.3, Math.Min(PxPorMmNominal * 3, _pxPorMm * fator)))
+        _redesenharRegua?.Invoke()
+        AtualizarTextos()
+    End Sub
 
     Public Sub New()
         _largura = SystemParameters.PrimaryScreenWidth - Margem * 2
@@ -71,10 +110,11 @@ Friend Class VelocidadeLinearWindow
         Canvas.SetTop(_secundario, 47)
         _tela.Children.Add(_secundario)
 
-        Dim dica = Texto("Esc ou clique para fechar", 11.5, suave)
-        Canvas.SetRight(dica, Recuo)
-        Canvas.SetTop(dica, 22)
-        _tela.Children.Add(dica)
+        _dica = Texto("", 11.5, suave)
+        _dica.TextAlignment = TextAlignment.Right
+        Canvas.SetRight(_dica, Recuo)
+        Canvas.SetTop(_dica, 16)
+        _tela.Children.Add(_dica)
 
         ' Trilho com rastro em degradê atrás da bolinha
         Dim x0 = Recuo + Diametro / 2
@@ -100,17 +140,34 @@ Friend Class VelocidadeLinearWindow
         Canvas.SetLeft(_bola, Recuo)
         _tela.Children.Add(_bola)
 
-        DesenharRegua(x0, _largura - Recuo - Diametro / 2, suave, claro, acento)
+        _tela.Children.Add(_regua)
+        _redesenharRegua = Sub()
+                               _regua.Children.Clear()
+                               DesenharRegua(x0, _largura - Recuo - Diametro / 2, suave, claro, acento)
+                           End Sub
+        _redesenharRegua()
 
         Content = cartao
         AtualizarTextos()
         AddHandler MouseLeftButtonDown, Sub() Close()
-        AddHandler KeyDown, Sub(s, e) If e.Key = Key.Escape Then Close()
+        AddHandler KeyDown, Sub(s, e)
+                                Dim passo = If(Keyboard.Modifiers = ModifierKeys.Shift, 0.05, 0.005)
+                                Select Case e.Key
+                                    Case Key.Escape : Close()
+                                    Case Key.Right, Key.Up : AjustarEscala(1 + passo)
+                                    Case Key.Left, Key.Down : AjustarEscala(1 / (1 + passo))
+                                    Case Key.R : AjustarEscala(0)
+                                End Select
+                            End Sub
+        AddHandler MouseWheel, Sub(s, e) AjustarEscala(If(e.Delta > 0, 1.005, 1 / 1.005))
         AddHandler Loaded, Sub()
                                _cronometro.Restart()
                                AddHandler CompositionTarget.Rendering, AddressOf Quadro
                            End Sub
-        AddHandler Closed, Sub() RemoveHandler CompositionTarget.Rendering, AddressOf Quadro
+        AddHandler Closed, Sub()
+                               RemoveHandler CompositionTarget.Rendering, AddressOf Quadro
+                               SalvarEscala()
+                           End Sub
     End Sub
 
     ' Velocidade linear em mm/s; pode ser trocada com a janela aberta (a bolinha mantém a posição)
@@ -134,7 +191,7 @@ Friend Class VelocidadeLinearWindow
 
     ' Posição (px) ao longo do percurso; ao chegar ao fim volta ao começo
     Private Function Posicao() As Double
-        Dim p = _posicaoBase + _velocidadeMmS * PxPorMm * _cronometro.Elapsed.TotalSeconds
+        Dim p = _posicaoBase + _velocidadeMmS * _pxPorMm * _cronometro.Elapsed.TotalSeconds
         Return p Mod Percurso
     End Function
 
@@ -152,7 +209,7 @@ Friend Class VelocidadeLinearWindow
 
         Dim mm = 0
         Do
-            Dim x = x0 + mm * PxPorMm
+            Dim x = x0 + mm * _pxPorMm
             If x > xMax Then Exit Do
             Dim maior = mm Mod 100 = 0
             Dim alt = If(maior, 15, If(mm Mod 50 = 0, 10, 5))
@@ -161,7 +218,7 @@ Friend Class VelocidadeLinearWindow
                 Dim t = Texto(If(mm = 0, "0", $"{mm \ 10} cm"), 11, suave)
                 Canvas.SetLeft(t, x + 4)
                 Canvas.SetTop(t, yBase + 12)
-                _tela.Children.Add(t)
+                _regua.Children.Add(t)
             End If
             mm += 10
         Loop
@@ -172,7 +229,7 @@ Friend Class VelocidadeLinearWindow
         Dim corRef = Paleta.Pincel(Color.FromArgb(255, acento.R, acento.G, acento.B))
         Dim y = yBase + 52
         For Each r In referencias
-            Dim x2 = x0 + r.Item2 * PxPorMm
+            Dim x2 = x0 + r.Item2 * _pxPorMm
             If x2 > xMax Then Continue For
             AdicionarLinha(x0, y, x2, y, corRef, 2.5)
             AdicionarLinha(x0, y - 5, x0, y + 5, corRef, 2.5)
@@ -180,13 +237,13 @@ Friend Class VelocidadeLinearWindow
             Dim t = Texto(r.Item1, 11.5, claro)
             Canvas.SetLeft(t, x2 + 10)
             Canvas.SetTop(t, y - 9)
-            _tela.Children.Add(t)
+            _regua.Children.Add(t)
             y += 22
         Next
     End Sub
 
     Private Sub AdicionarLinha(x1 As Double, y1 As Double, x2 As Double, y2 As Double, cor As Brush, espessura As Double)
-        _tela.Children.Add(New Line() With {.X1 = x1, .Y1 = y1, .X2 = x2, .Y2 = y2, .Stroke = cor, .StrokeThickness = espessura,
+        _regua.Children.Add(New Line() With {.X1 = x1, .Y1 = y1, .X2 = x2, .Y2 = y2, .Stroke = cor, .StrokeThickness = espessura,
                                             .StrokeStartLineCap = PenLineCap.Round, .StrokeEndLineCap = PenLineCap.Round})
     End Sub
 
@@ -195,6 +252,8 @@ Friend Class VelocidadeLinearWindow
     End Function
 
     Private Sub AtualizarTextos()
+        _dica.Text = $"Calibre a escala com uma folha A4 de verdade: ← → (Shift = ajuste maior) ou roda do mouse" & vbLf &
+                     $"Escala atual: {_pxPorMm / PxPorMmNominal:P1} do nominal  ·  R restaura  ·  Esc ou clique fecha"
         If _velocidadeMmS > 0 Then
             _valor.Text = _velocidadeMmS.ToString("F1")
             _secundario.Text = $"{_velocidadeMmS / 10:F2} cm/s  ·  {_velocidadeMmS * 0.06:F2} m/min"
