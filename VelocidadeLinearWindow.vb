@@ -44,7 +44,12 @@ Friend Class VelocidadeLinearWindow
     Private ReadOnly _segundos As Run
     Private ReadOnly _centesimos As Run
     Private ReadOnly _btnMais As Border
-    Private ReadOnly _cronometro As New Stopwatch()
+    Private ReadOnly _btnPlay As Border
+    Private _rodando As Boolean
+    Private _acumulado As Double         ' segundos já decorridos até a última pausa
+    Private _inicio As Long              ' timestamp de quando voltou a rodar
+    Private _tAnterior As Double
+    Private _limite As Double            ' segundos em que o movimento para; 0 = sem limite
     Private ReadOnly _suave As Brush = Paleta.Pincel(Color.FromArgb(150, 255, 255, 255))
     Private ReadOnly _claro As Brush = Paleta.Pincel(Color.FromArgb(235, 255, 255, 255))
     Private _largura As Double          ' largura útil do cartão
@@ -119,7 +124,7 @@ Friend Class VelocidadeLinearWindow
         _tela.Children.Add(_secundario)
 
         ' Cronômetro: segundos grandes e centésimos menores
-        Dim xRelogio = _largura / 2 - 60
+        Dim xRelogio = _largura / 2 - 150
         Dim legendaTempo = Texto("TEMPO", 11, _suave)
         legendaTempo.FontWeight = FontWeights.SemiBold
         Canvas.SetLeft(legendaTempo, xRelogio)
@@ -136,6 +141,41 @@ Friend Class VelocidadeLinearWindow
         Canvas.SetTop(relogio, 30)
         _tela.Children.Add(relogio)
 
+        ' Play/pause à esquerda do cronômetro
+        _btnPlay = CriarBotao(&HE769, "Pausar / continuar (Espaço)", Paleta.Azul, AddressOf AlternarPlay, 38)
+        Canvas.SetLeft(_btnPlay, xRelogio - 50)
+        Canvas.SetTop(_btnPlay, 26)
+        _tela.Children.Add(_btnPlay)
+
+        ' Limite de tempo: o movimento para ao chegar nele (vazio ou 0 = sem limite)
+        Dim legendaLimite = Texto("PARAR EM", 11, _suave)
+        legendaLimite.FontWeight = FontWeights.SemiBold
+        Canvas.SetLeft(legendaLimite, xRelogio + 150)
+        Canvas.SetTop(legendaLimite, 16)
+        _tela.Children.Add(legendaLimite)
+
+        Dim caixaLimite As New TextBox() With {
+            .Width = 84, .Height = 28, .Foreground = Brushes.White, .CaretBrush = Brushes.White,
+            .Background = Paleta.Pincel(Color.FromArgb(40, 255, 255, 255)), .BorderBrush = Paleta.Pincel(Color.FromArgb(90, 255, 255, 255)),
+            .VerticalContentAlignment = VerticalAlignment.Center, .Padding = New Thickness(6, 0, 6, 0), .FontSize = 14,
+            .ToolTip = "Tempo em segundos em que o movimento para (ex.: 5,00). Vazio = sem limite"}
+        Canvas.SetLeft(caixaLimite, xRelogio + 150)
+        Canvas.SetTop(caixaLimite, 34)
+        AddHandler caixaLimite.TextChanged, Sub()
+                                                Dim v As Double
+                                                If Double.TryParse(caixaLimite.Text.Trim().Replace(",", "."), Globalization.NumberStyles.Float,
+                                                                   Globalization.CultureInfo.InvariantCulture, v) AndAlso v > 0 Then
+                                                    _limite = v
+                                                Else
+                                                    _limite = 0
+                                                End If
+                                            End Sub
+        _tela.Children.Add(caixaLimite)
+        Dim unidadeLimite = Texto("s", 13, _suave)
+        Canvas.SetLeft(unidadeLimite, xRelogio + 242)
+        Canvas.SetTop(unidadeLimite, 38)
+        _tela.Children.Add(unidadeLimite)
+
         ' Botões no canto: fechar, adicionar pista e reiniciar
         Dim btnFechar = CriarBotao(&HE711, "Fechar (Esc)", Paleta.Vermelho, AddressOf Close)
         Canvas.SetRight(btnFechar, 16)
@@ -147,7 +187,7 @@ Friend Class VelocidadeLinearWindow
         Canvas.SetTop(_btnMais, 14)
         _tela.Children.Add(_btnMais)
 
-        Dim btnReiniciar = CriarBotao(&HE72C, "Reiniciar o cronômetro e as bolinhas", Paleta.Azul, AddressOf Reiniciar)
+        Dim btnReiniciar = CriarBotao(&HE72C, "Reiniciar do zero (cronômetro e bolinhas)", Paleta.Azul, AddressOf Reiniciar)
         Canvas.SetRight(btnReiniciar, 96)
         Canvas.SetTop(btnReiniciar, 14)
         _tela.Children.Add(btnReiniciar)
@@ -171,6 +211,7 @@ Friend Class VelocidadeLinearWindow
                                 ElseIf Not TypeOf e.OriginalSource Is TextBox Then
                                     Dim passo = If(Keyboard.Modifiers = ModifierKeys.Shift, 0.05, 0.005)
                                     Select Case e.Key
+                                        Case Key.Space : AlternarPlay()
                                         Case Key.Right, Key.Up : AjustarEscala(1 + passo)
                                         Case Key.Left, Key.Down : AjustarEscala(1 / (1 + passo))
                                         Case Key.R : AjustarEscala(0)
@@ -179,7 +220,7 @@ Friend Class VelocidadeLinearWindow
                             End Sub
         AddHandler MouseWheel, Sub(s, e) AjustarEscala(If(e.Delta > 0, 1.005, 1 / 1.005))
         AddHandler Loaded, Sub()
-                               _cronometro.Restart()
+                               Tocar()
                                AddHandler CompositionTarget.Rendering, AddressOf Quadro
                            End Sub
         AddHandler Closed, Sub()
@@ -202,8 +243,40 @@ Friend Class VelocidadeLinearWindow
     ' --- Tempo e posição ---
 
     Private Function Agora() As Double
-        Return _cronometro.Elapsed.TotalSeconds
+        Return If(_rodando, _acumulado + (Stopwatch.GetTimestamp() - _inicio) / Stopwatch.Frequency, _acumulado)
     End Function
+
+    Private Sub Tocar()
+        ' Parado no limite: tocar de novo recomeça do zero (se o limite foi aumentado, continua de onde parou)
+        If _limite > 0 AndAlso _acumulado >= _limite Then ZerarMovimento()
+        _inicio = Stopwatch.GetTimestamp()
+        _rodando = True
+        AtualizarIconePlay()
+    End Sub
+
+    Private Sub Pausar()
+        If Not _rodando Then Return
+        _acumulado = Agora()
+        _rodando = False
+        AtualizarIconePlay()
+    End Sub
+
+    Private Sub AlternarPlay()
+        If _rodando Then Pausar() Else Tocar()
+    End Sub
+
+    Private Sub AtualizarIconePlay()
+        CType(_btnPlay.Child, TextBlock).Text = ChrW(If(_rodando, &HE769, &HE768)).ToString()
+    End Sub
+
+    Private Sub ZerarMovimento()
+        _acumulado = 0
+        _tAnterior = 0
+        For Each p In _pistas
+            p.BaseMm = 0
+            p.T0 = 0
+        Next
+    End Sub
 
     Private ReadOnly Property PercursoPx As Double
         Get
@@ -225,6 +298,14 @@ Friend Class VelocidadeLinearWindow
 
     Private Sub Quadro(sender As Object, e As EventArgs)
         Dim t = Agora()
+        If _rodando AndAlso _limite > 0 AndAlso t >= _limite Then
+            ' Chegou ao tempo travado: para exatamente nele (se o limite foi baixado para antes do tempo atual, só pausa)
+            If _tAnterior < _limite Then t = _limite
+            _acumulado = t
+            _rodando = False
+            AtualizarIconePlay()
+        End If
+        _tAnterior = t
         For Each p In _pistas
             Dim px = PosicaoMm(p, t) * _pxPorMm
             Canvas.SetLeft(p.Bola, Recuo + px)
@@ -236,11 +317,9 @@ Friend Class VelocidadeLinearWindow
     End Sub
 
     Private Sub Reiniciar()
-        _cronometro.Restart()
-        For Each p In _pistas
-            p.BaseMm = 0
-            p.T0 = 0
-        Next
+        ZerarMovimento()
+        _rodando = False
+        Tocar()
     End Sub
 
     ' --- Pistas ---
