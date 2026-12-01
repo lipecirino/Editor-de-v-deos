@@ -1,4 +1,5 @@
 Imports System.Windows.Media
+Imports System.Windows.Shapes
 
 ' Barra de uma ponta a outra do monitor com uma bolinha que percorre a tela na velocidade linear (mm/s)
 ' calculada na cronoanálise, para dar noção do movimento. A escala usa 96 DPI nominais (1 mm = 96/25,4 px),
@@ -27,7 +28,7 @@ Friend Class VelocidadeLinearWindow
         AllowsTransparency = True
         Background = Paleta.ComAlfa(Paleta.Texto, 215)
         Width = _largura
-        Height = 120
+        Height = 200
         Left = 0
         Top = SystemParameters.PrimaryScreenHeight - Height - 60
 
@@ -54,6 +55,7 @@ Friend Class VelocidadeLinearWindow
         Canvas.SetTop(dica, 17)
         _tela.Children.Add(dica)
 
+        DesenharRegua()
         Content = _tela
         AtualizarRotulo()
         AddHandler MouseLeftButtonDown, Sub() Close()
@@ -93,6 +95,56 @@ Friend Class VelocidadeLinearWindow
     Private Sub Quadro(sender As Object, e As EventArgs)
         Canvas.SetLeft(_bola, 40 + Posicao())
     End Sub
+
+    ' Régua sob a barra: o zero fica no centro da bolinha na largada; risco a cada 10 mm, médio a cada 50 mm
+    ' e número a cada 100 mm (em cm). Abaixo, medidas de objetos conhecidos como referência de tamanho.
+    Private Sub DesenharRegua()
+        Dim cor = Paleta.ComAlfa(Brushes.White, 200)
+        Dim x0 = 40 + Diametro / 2
+        Dim xMax = _largura - 40 - Diametro / 2
+        Const yBase As Double = 88
+
+        Dim mm = 0
+        Do
+            Dim x = x0 + mm * PxPorMm
+            If x > xMax Then Exit Do
+            Dim alt = If(mm Mod 100 = 0, 16, If(mm Mod 50 = 0, 11, 6))
+            AdicionarLinha(x, yBase, x, yBase + alt, cor, If(mm Mod 100 = 0, 1.5, 1))
+            If mm Mod 100 = 0 Then
+                Dim t = Texto(If(mm = 0, "0", $"{mm \ 10} cm"), 11, cor)
+                Canvas.SetLeft(t, x + 3)
+                Canvas.SetTop(t, yBase + 14)
+                _tela.Children.Add(t)
+            End If
+            mm += 10
+        Loop
+
+        ' Objetos de referência, cada um em uma linha, medidos a partir do zero da régua
+        Dim referencias = {Tuple.Create("Cartão de crédito  85,6 mm", 85.6), Tuple.Create("Folha A4 (lado maior)  297 mm", 297.0),
+                           Tuple.Create("1 metro", 1000.0)}
+        Dim y = yBase + 48
+        For Each r In referencias
+            Dim x2 = x0 + r.Item2 * PxPorMm
+            If x2 > xMax Then Continue For
+            Dim azul = Paleta.Azul
+            AdicionarLinha(x0, y, x2, y, azul, 2)
+            AdicionarLinha(x0, y - 5, x0, y + 5, azul, 2)
+            AdicionarLinha(x2, y - 5, x2, y + 5, azul, 2)
+            Dim t = Texto(r.Item1, 11, cor)
+            Canvas.SetLeft(t, x2 + 8)
+            Canvas.SetTop(t, y - 9)
+            _tela.Children.Add(t)
+            y += 20
+        Next
+    End Sub
+
+    Private Sub AdicionarLinha(x1 As Double, y1 As Double, x2 As Double, y2 As Double, cor As Brush, espessura As Double)
+        _tela.Children.Add(New Line() With {.X1 = x1, .Y1 = y1, .X2 = x2, .Y2 = y2, .Stroke = cor, .StrokeThickness = espessura})
+    End Sub
+
+    Private Shared Function Texto(conteudo As String, tamanho As Double, cor As Brush) As TextBlock
+        Return New TextBlock() With {.Text = conteudo, .FontSize = tamanho, .Foreground = cor}
+    End Function
 
     Private Sub AtualizarRotulo()
         _rotulo.Text = If(_velocidadeMmS > 0, $"Velocidade linear: {_velocidadeMmS:F1} mm/s", "Preencha passo e velocidade")
