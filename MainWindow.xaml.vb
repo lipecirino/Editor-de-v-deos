@@ -2290,7 +2290,7 @@ Partial Class MainWindow
         btnVerVelocidadeLinear.Visibility = If(conversaoComprimentoAtiva AndAlso velocidadeLinearComprimento > 0, Visibility.Visible, Visibility.Collapsed)
         If janelaVelocidadeLinear IsNot Nothing Then
             If velocidadeLinearComprimento > 0 AndAlso conversaoComprimentoAtiva Then
-                janelaVelocidadeLinear.VelocidadeMmS = velocidadeLinearComprimento
+                janelaVelocidadeLinear.Definir(LerNumero(txtPassoComprimento.Text), LerNumero(txtVelocidadeComprimento.Text))
             Else
                 janelaVelocidadeLinear.Close()
             End If
@@ -2312,7 +2312,7 @@ Partial Class MainWindow
         End If
         If velocidadeLinearComprimento <= 0 Then Return
         Dim j As New VelocidadeLinearWindow()
-        j.VelocidadeMmS = velocidadeLinearComprimento
+        j.Definir(LerNumero(txtPassoComprimento.Text), LerNumero(txtVelocidadeComprimento.Text))
         AddHandler j.Closed, Sub() janelaVelocidadeLinear = Nothing
         janelaVelocidadeLinear = j
         j.Show()
