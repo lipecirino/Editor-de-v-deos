@@ -2647,6 +2647,11 @@ Partial Class MainWindow
             Return
         End If
 
+        If TemCortesNoVideo() Then
+            ConfirmacaoWindow.Avisar(Me, "Vídeo com cortes", "Este vídeo tem cortes a fazer. A cronoanálise só pode ser feita em vídeo sem cortes.", TipoAviso.Atencao)
+            Return
+        End If
+
         If mediaClock Is Nothing OrElse Not mediaClock.CurrentTime.HasValue Then Return
         If cronoEntries.Count = 0 Then
             ' Criar primeira operação automaticamente
@@ -2743,6 +2748,11 @@ Partial Class MainWindow
         If visaoTodosVideos OrElse visaoAnalise Then Return Nothing
         If Not TemVideoAtivo() Then
             ConfirmacaoWindow.Avisar(Me, "Nenhum vídeo aberto", "Abra um vídeo antes de adicionar registros de cronoanálise.", TipoAviso.Atencao)
+            Return Nothing
+        End If
+
+        If TemCortesNoVideo() Then
+            ConfirmacaoWindow.Avisar(Me, "Vídeo com cortes", "Este vídeo tem cortes a fazer. A cronoanálise só pode ser feita em vídeo sem cortes.", TipoAviso.Atencao)
             Return Nothing
         End If
 
