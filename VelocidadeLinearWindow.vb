@@ -15,8 +15,8 @@ Friend Class VelocidadeLinearWindow
     Private Const Margem As Double = 16          ' respiro ao redor do cartão (para a sombra)
     Private Const Recuo As Double = 36           ' margem interna do cartão
     Private Const YPrincipal As Double = 70      ' topo da primeira pista (abaixo do cabeçalho)
-    Private Const YExtras As Double = 236        ' topo da primeira pista adicional (abaixo das referências)
-    Private Const AlturaExtra As Double = 108
+    Private Const YExtras As Double = 118        ' topo da primeira pista adicional (abaixo da principal)
+    Private Const AlturaExtra As Double = 64
     Private Const MaxExtras As Integer = 4
 
     ' Uma pista: trilho, rastro, bolinha e régua, com a própria velocidade
@@ -30,13 +30,14 @@ Friend Class VelocidadeLinearWindow
         Public YTrilho As Double
         Public Bola As Ellipse
         Public Rastro As Border
-        Public Regua As Canvas
     End Class
 
     Private ReadOnly _pistas As New List(Of Pista)()
     Private ReadOnly _tela As Canvas
     Private ReadOnly _corpo As New Canvas()
     Private ReadOnly _refs As New Canvas()
+    Private ReadOnly _regua As New Canvas()
+    Private _yRegua As Double
     Private ReadOnly _valor As Run
     Private ReadOnly _secundario As TextBlock
     Private ReadOnly _dica As TextBlock
@@ -295,13 +296,13 @@ Friend Class VelocidadeLinearWindow
             Canvas.SetLeft(p.Bola, Recuo)
             _corpo.Children.Add(p.Bola)
 
-            p.Regua = New Canvas()
-            _corpo.Children.Add(p.Regua)
         Next
 
+        _corpo.Children.Add(_regua)
+        _yRegua = _pistas(_pistas.Count - 1).YTrilho + 24
         DesenharReguas()
 
-        Dim altura = If(_pistas.Count > 1, YExtras + (_pistas.Count - 1) * AlturaExtra + 4, YExtras + 4)
+        Dim altura = _yRegua + 124
         _tela.Height = altura
         Height = altura + Margem * 2
         Top = Math.Max(0, SystemParameters.PrimaryScreenHeight - Height - 40)
@@ -377,19 +378,17 @@ Friend Class VelocidadeLinearWindow
     End Sub
 
     Private Sub DesenharReguas()
-        For Each p In _pistas
-            p.Regua.Children.Clear()
-            DesenharRegua(p)
-        Next
+        _regua.Children.Clear()
+        DesenharRegua()
         _refs.Children.Clear()
-        DesenharReferencias(_pistas(0).YTrilho + 24)
+        DesenharReferencias(_yRegua)
     End Sub
 
-    ' Régua sob a pista: o zero fica no centro da bolinha na largada; risco a cada 10 mm, médio a cada 50 mm
+    ' Régua única, sob a última pista, valendo para todas: o zero fica no centro da bolinha na largada; risco a cada 10 mm, médio a cada 50 mm
     ' e número a cada 100 mm (em cm)
-    Private Sub DesenharRegua(p As Pista)
+    Private Sub DesenharRegua()
         Dim traco = Paleta.Pincel(Color.FromArgb(120, 255, 255, 255))
-        Dim yBase = p.YTrilho + 24
+        Dim yBase = _yRegua
         Dim x0 = Recuo + Diametro / 2
         Dim xMax = _largura - Recuo - Diametro / 2
 
@@ -399,12 +398,12 @@ Friend Class VelocidadeLinearWindow
             If x > xMax Then Exit Do
             Dim maior = mm Mod 100 = 0
             Dim alt = If(maior, 15, If(mm Mod 50 = 0, 10, 5))
-            AdicionarLinha(p.Regua, x, yBase, x, yBase + alt, If(maior, _claro, traco), If(maior, 1.5, 1))
+            AdicionarLinha(_regua, x, yBase, x, yBase + alt, If(maior, _claro, traco), If(maior, 1.5, 1))
             If maior Then
                 Dim t = Texto(If(mm = 0, "0", $"{mm \ 10} cm"), 11, _suave)
                 Canvas.SetLeft(t, x + 4)
                 Canvas.SetTop(t, yBase + 12)
-                p.Regua.Children.Add(t)
+                _regua.Children.Add(t)
             End If
             mm += 10
         Loop
