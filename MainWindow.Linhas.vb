@@ -306,8 +306,9 @@ Partial Class MainWindow
             For Each c In CoresLinha
                 Dim amostra As New Border() With {
                     .Width = 20, .Height = 20, .CornerRadius = New CornerRadius(10), .Margin = New Thickness(0, 0, 6, 0),
-                    .Background = Paleta.Pincel(c), .BorderBrush = Brushes.White, .BorderThickness = New Thickness(1),
+                    .Background = Paleta.Pincel(c), .BorderThickness = New Thickness(1),
                     .Cursor = Cursors.Hand, .Tag = c}
+                amostra.SetResourceReference(Border.BorderBrushProperty, "CorBordaForte")
                 If par.Item2 Then
                     AddHandler amostra.MouseLeftButtonDown, AddressOf CorFundoLinha_MouseLeftButtonDown
                 Else
@@ -320,7 +321,9 @@ Partial Class MainWindow
 
     Private Shared Sub MarcarAmostra(painel As Panel, cor As Color)
         For Each amostra As Border In painel.Children
-            amostra.BorderThickness = New Thickness(If(DirectCast(amostra.Tag, Color) = cor, 3, 1))
+            Dim marcada = (DirectCast(amostra.Tag, Color) = cor)
+            amostra.BorderThickness = New Thickness(If(marcada, 2.5, 1))
+            amostra.SetResourceReference(Border.BorderBrushProperty, If(marcada, "CorAzul", "CorBordaForte"))
         Next
     End Sub
 
@@ -434,19 +437,22 @@ Partial Class MainWindow
 
             Dim bolinha As New Border() With {
                 .Width = 10, .Height = 10, .CornerRadius = New CornerRadius(5), .Margin = New Thickness(0, 0, 8, 0),
-                .Background = Paleta.Pincel(l.Cor), .BorderBrush = Brushes.White, .BorderThickness = New Thickness(0.5),
+                .Background = Paleta.Pincel(l.Cor), .BorderThickness = New Thickness(1),
                 .VerticalAlignment = VerticalAlignment.Center, .Opacity = opaco}
+            bolinha.SetResourceReference(Border.BorderBrushProperty, "CorBordaForte")
             grade.Children.Add(bolinha)
 
             Dim nome As New TextBlock() With {
-                .Text = $"{l.NomeTipo} {n}", .Foreground = Brushes.White, .FontSize = 11.5, .Opacity = opaco,
+                .Text = $"{l.NomeTipo} {n}", .FontSize = 11.5, .Opacity = opaco,
                 .FontWeight = If(selecionada, FontWeights.SemiBold, FontWeights.Normal), .VerticalAlignment = VerticalAlignment.Center}
+            nome.SetResourceReference(TextBlock.ForegroundProperty, "CorTexto")
             Grid.SetColumn(nome, 1)
             grade.Children.Add(nome)
 
             Dim info As New TextBlock() With {
-                .Text = ResumoLinha(l), .Foreground = New SolidColorBrush(Color.FromArgb(&HB3, 255, 255, 255)),
+                .Text = ResumoLinha(l),
                 .FontSize = 10.5, .Margin = New Thickness(6, 0, 4, 0), .VerticalAlignment = VerticalAlignment.Center, .Opacity = opaco}
+            info.SetResourceReference(TextBlock.ForegroundProperty, "CorTextoSecundario")
             Grid.SetColumn(info, 2)
             grade.Children.Add(info)
 
@@ -460,16 +466,17 @@ Partial Class MainWindow
 
             Dim btnLixo As New Button() With {
                 .Style = estiloBotao, .Tag = l, .Content = ChrW(&HE74D).ToString(),
-                .Foreground = New SolidColorBrush(Color.FromRgb(&HFF, &H6B, &H61)), .ToolTip = "Excluir"}
+                .ToolTip = "Excluir"}
+            btnLixo.SetResourceReference(Control.ForegroundProperty, "CorVermelho")
             AddHandler btnLixo.Click, AddressOf BtnLixoLinha_Click
             Grid.SetColumn(btnLixo, 4)
             grade.Children.Add(btnLixo)
 
             Dim linhaLista As New Border() With {
-                .Child = grade, .Padding = New Thickness(6, 3, 2, 3), .CornerRadius = New CornerRadius(6),
+                .Child = grade, .Padding = New Thickness(8, 3, 3, 3), .CornerRadius = New CornerRadius(8),
                 .Margin = New Thickness(0, 0, 0, 2), .Cursor = Cursors.Hand, .Tag = l,
-                .Background = If(selecionada, New SolidColorBrush(Color.FromArgb(&H40, 255, 255, 255)), Brushes.Transparent),
-                .ToolTip = "Clique para selecionar"}
+                .Background = Brushes.Transparent, .ToolTip = "Clique para selecionar"}
+            If selecionada Then linhaLista.SetResourceReference(Border.BackgroundProperty, "CorFundoCinza")
             AddHandler linhaLista.MouseLeftButtonDown, AddressOf ItemListaLinha_MouseLeftButtonDown
             pnlListaLinhas.Children.Add(linhaLista)
         Next

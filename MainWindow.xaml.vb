@@ -2287,12 +2287,35 @@ Partial Class MainWindow
         For Each entry In cronoEntries
             entry.ConfigurarConversaoComprimento(conversaoComprimentoAtiva AndAlso velocidadeLinearComprimento > 0, velocidadeLinearComprimento)
         Next
+        btnVerVelocidadeLinear.Visibility = If(conversaoComprimentoAtiva AndAlso velocidadeLinearComprimento > 0, Visibility.Visible, Visibility.Collapsed)
+        If janelaVelocidadeLinear IsNot Nothing Then
+            If velocidadeLinearComprimento > 0 AndAlso conversaoComprimentoAtiva Then
+                janelaVelocidadeLinear.VelocidadeMmS = velocidadeLinearComprimento
+            Else
+                janelaVelocidadeLinear.Close()
+            End If
+        End If
         gridCrono.Items.Refresh()
         AtualizarAnaliseEstatistica()
         If visaoAnalise Then
             AtualizarListaAnalise()
             DesenharGraficoAnalise()
         End If
+    End Sub
+
+    Private janelaVelocidadeLinear As VelocidadeLinearWindow
+
+    Private Sub BtnVerVelocidadeLinear_Click(sender As Object, e As RoutedEventArgs)
+        If janelaVelocidadeLinear IsNot Nothing Then
+            janelaVelocidadeLinear.Close()
+            Return
+        End If
+        If velocidadeLinearComprimento <= 0 Then Return
+        Dim j As New VelocidadeLinearWindow()
+        j.VelocidadeMmS = velocidadeLinearComprimento
+        AddHandler j.Closed, Sub() janelaVelocidadeLinear = Nothing
+        janelaVelocidadeLinear = j
+        j.Show()
     End Sub
 
     Private Sub DefinirCamposConversao(visivel As Boolean)
