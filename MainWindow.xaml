@@ -383,6 +383,17 @@
                                             <TextBlock Text="Medir" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
+                                    <Button Name="btnAddAngulo" Height="30" Style="{StaticResource BotaoFormaIcone}" Click="BtnAdicionarMedida_Click"
+                                            ToolTip="Medir uma inclinação (ângulo) com 3 pontos: o do meio é o vértice">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24">
+                                                <Path Data="M4,19 L20,19 M4,19 L16,5 M10,19 A6,6 0 0 0 8.5,15" StrokeThickness="2"
+                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                            </Canvas></Viewbox>
+                                            <TextBlock Text="Ângulo" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
                                 </UniformGrid>
                             </Border>
                             <!-- Valor real do segmento de escala (só aparece depois de adicionar a escala) -->

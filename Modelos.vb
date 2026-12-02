@@ -118,6 +118,7 @@ End Class
 Public Enum TipoMedida
     Escala
     Medida
+    Angulo      ' 3 pontos: o 2º é o vértice; mede a inclinação entre os dois braços
 End Enum
 
 Public Class MedidaReferencia
@@ -126,6 +127,8 @@ Public Class MedidaReferencia
     Public Property Y1 As Double = 0.5
     Public Property X2 As Double = 0.7
     Public Property Y2 As Double = 0.5
+    Public Property X3 As Double = 0.7            ' só ângulo: 3º ponto
+    Public Property Y3 As Double = 0.3
     Public Property Valor As Double = 0           ' escala: medida real do segmento (0 = ainda não informada)
     Public Property Unidade As String = "mm"      ' escala: mm, cm, m ou pol
     Public Property Visivel As Boolean = True

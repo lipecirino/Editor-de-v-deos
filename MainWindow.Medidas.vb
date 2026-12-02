@@ -6,6 +6,15 @@ Partial Class MainWindow
 
     Private Shared ReadOnly CorEscala As Color = Color.FromRgb(&HFF, &HCC, &H0)
     Private Shared ReadOnly CorMedida As Color = Color.FromRgb(&H32, &HAD, &HE6)
+    Private Shared ReadOnly CorAngulo As Color = Color.FromRgb(&H34, &HC7, &H59)
+
+    Private Shared Function CorDoTipo(t As TipoMedida) As Color
+        Select Case t
+            Case TipoMedida.Escala : Return CorEscala
+            Case TipoMedida.Angulo : Return CorAngulo
+            Case Else : Return CorMedida
+        End Select
+    End Function
 
     Private modoMedidas As Boolean = False
     Private medidaSelecionada As MedidaReferencia = Nothing
@@ -17,6 +26,7 @@ Partial Class MainWindow
     ' Criação por dois cliques: o 1º define o começo e o 2º o fim (pontos em frações do vídeo)
     Private criandoTipo As TipoMedida? = Nothing
     Private criandoP1 As Point? = Nothing
+    Private criandoP2 As Point? = Nothing            ' só ângulo: o vértice
     Private criandoMouse As Point? = Nothing
 
     Private Function MedidasDoVideo() As List(Of MedidaReferencia)
@@ -35,6 +45,11 @@ Partial Class MainWindow
 
     ' Texto mostrado no vídeo e na lista: a escala mostra o valor real; a medida, o valor na escala
     Private Function TextoMedida(m As MedidaReferencia) As String
+        If m.Tipo = TipoMedida.Angulo Then
+            Dim areaA = AreaVideoLinhas()
+            If areaA.IsEmpty Then Return ""
+            Return $"{FormatarValor(AnguloGraus(m, areaA))}°"
+        End If
         Dim escala = EscalaDoVideo()
         If m.Tipo = TipoMedida.Escala Then
             Return If(m.Valor > 0, $"Escala: {FormatarValor(m.Valor)} {m.Unidade}", "Informe a medida real")
@@ -46,6 +61,83 @@ Partial Class MainWindow
         If referencia < 0.000001 Then Return "sem escala"
         Return $"{FormatarValor(m.ComprimentoRelativo(aspecto) / referencia * escala.Valor)} {escala.Unidade}"
     End Function
+
+    ' Ângulo (0 a 180°) no vértice (2º ponto), medido em pixels da imagem exibida
+    Private Shared Function AnguloGraus(m As MedidaReferencia, area As Rect) As Double
+        Dim ax = (m.X1 - m.X2) * area.Width, ay = (m.Y1 - m.Y2) * area.Height
+        Dim bx = (m.X3 - m.X2) * area.Width, by = (m.Y3 - m.Y2) * area.Height
+        Dim d = Math.Atan2(by, bx) - Math.Atan2(ay, ax)
+        d = Math.Abs(Math.Atan2(Math.Sin(d), Math.Cos(d)))
+        Return d * 180 / Math.PI
+    End Function
+
+    Private Sub DesenharAngulo(m As MedidaReferencia, area As Rect, selecionada As Boolean, cor As Color)
+        Dim pincel = Paleta.Pincel(cor)
+        Dim p1 = PontoMedida(area, m.X1, m.Y1), v = PontoMedida(area, m.X2, m.Y2), p3 = PontoMedida(area, m.X3, m.Y3)
+        If selecionada Then
+            For Each par In {(p1, v), (v, p3)}
+                Dim realce = NovaLinhaShape(par.Item1, par.Item2, Brushes.White, 9)
+                realce.Opacity = 0.45
+                realce.StrokeDashArray = New DoubleCollection({1, 1})
+                cnvMedidas.Children.Add(realce)
+            Next
+        End If
+        For Each par In {(p1, v), (v, p3)}
+            Dim sombra = NovaLinhaShape(par.Item1, par.Item2, Brushes.Black, 5)
+            sombra.Opacity = 0.45
+            cnvMedidas.Children.Add(sombra)
+            cnvMedidas.Children.Add(NovaLinhaShape(par.Item1, par.Item2, pincel, 2.5))
+        Next
+
+        ' Arco no vértice
+        Dim a1 = Math.Atan2(p1.Y - v.Y, p1.X - v.X), a2 = Math.Atan2(p3.Y - v.Y, p3.X - v.X)
+        Dim d = Math.Atan2(Math.Sin(a2 - a1), Math.Cos(a2 - a1))
+        Dim l1 = Math.Sqrt((p1.X - v.X) ^ 2 + (p1.Y - v.Y) ^ 2), l3 = Math.Sqrt((p3.X - v.X) ^ 2 + (p3.Y - v.Y) ^ 2)
+        Dim raio = Math.Min(30.0, 0.5 * Math.Min(l1, l3))
+        If raio > 4 Then
+            Dim pts As New PointCollection()
+            For i = 0 To 24
+                Dim a = a1 + d * i / 24
+                pts.Add(New Point(v.X + Math.Cos(a) * raio, v.Y + Math.Sin(a) * raio))
+            Next
+            cnvMedidas.Children.Add(New Shapes.Polyline() With {
+                .Points = pts, .Stroke = pincel, .StrokeThickness = 2, .IsHitTestVisible = False})
+        End If
+
+        ' Valor na direção da bissetriz
+        Dim texto As New TextBlock() With {
+            .Text = TextoMedida(m), .FontSize = 12, .FontWeight = FontWeights.SemiBold,
+            .Foreground = Brushes.White, .FontFamily = New FontFamily("Segoe UI")}
+        Dim etiqueta As New Border() With {
+            .Child = texto, .Background = Paleta.Pincel(Color.FromArgb(&HD0, &H1C, &H1C, &H1E)),
+            .BorderBrush = pincel, .BorderThickness = New Thickness(1.5), .CornerRadius = New CornerRadius(7),
+            .Padding = New Thickness(7, 2, 7, 3), .IsHitTestVisible = False}
+        etiqueta.Measure(New Size(Double.PositiveInfinity, Double.PositiveInfinity))
+        Dim tam = etiqueta.DesiredSize
+        Dim bis = a1 + d / 2
+        Dim bx = Math.Cos(bis), by = Math.Sin(bis)
+        Dim dist = Math.Max(raio, 14) + 12 + Math.Abs(bx) * tam.Width / 2 + Math.Abs(by) * tam.Height / 2
+        Canvas.SetLeft(etiqueta, Math.Max(0, Math.Min(cnvMedidas.ActualWidth - tam.Width, v.X + bx * dist - tam.Width / 2)))
+        Canvas.SetTop(etiqueta, Math.Max(0, Math.Min(cnvMedidas.ActualHeight - tam.Height, v.Y + by * dist - tam.Height / 2)))
+        cnvMedidas.Children.Add(etiqueta)
+
+        If modoMedidas AndAlso Not criandoTipo.HasValue Then
+            For Each par In {(p1, v), (v, p3)}
+                Dim alvo = NovaLinhaShape(par.Item1, par.Item2, Brushes.Transparent, 16)
+                alvo.IsHitTestVisible = True
+                alvo.Cursor = Cursors.SizeAll
+                alvo.Tag = m
+                alvo.ToolTip = "Arraste para mover"
+                AddHandler alvo.MouseLeftButtonDown, AddressOf MedidaCorpo_MouseLeftButtonDown
+                cnvMedidas.Children.Add(alvo)
+            Next
+        End If
+        If selecionada Then
+            cnvMedidas.Children.Add(NovaPontaMedida(p1, cor, "p1"))
+            cnvMedidas.Children.Add(NovaPontaMedida(v, cor, "p2"))
+            cnvMedidas.Children.Add(NovaPontaMedida(p3, cor, "p3"))
+        End If
+    End Sub
 
     Private Shared Function PontoMedida(area As Rect, x As Double, y As Double) As Point
         Return New Point(area.X + x * area.Width, area.Y + y * area.Height)
@@ -78,26 +170,47 @@ Partial Class MainWindow
         Dim previa As MedidaReferencia = Nothing
         Dim itens As New List(Of MedidaReferencia)(lista)
         If criandoTipo.HasValue AndAlso criandoP1.HasValue Then
-            Dim cp = If(criandoTipo.Value = TipoMedida.Escala, CorEscala, CorMedida)
-            Dim ponto As New Shapes.Ellipse() With {
-                .Width = 12, .Height = 12, .Fill = Brushes.White, .Stroke = Paleta.Pincel(cp), .StrokeThickness = 3,
-                .IsHitTestVisible = False}
-            Dim pp = PontoMedida(area, criandoP1.Value.X, criandoP1.Value.Y)
-            Canvas.SetLeft(ponto, pp.X - 6)
-            Canvas.SetTop(ponto, pp.Y - 6)
+            Dim cp = CorDoTipo(criandoTipo.Value)
+            Dim marcados As New List(Of Point) From {criandoP1.Value}
+            If criandoP2.HasValue Then marcados.Add(criandoP2.Value)
+            For Each mp In marcados
+                Dim ponto As New Shapes.Ellipse() With {
+                    .Width = 12, .Height = 12, .Fill = Brushes.White, .Stroke = Paleta.Pincel(cp), .StrokeThickness = 3,
+                    .IsHitTestVisible = False}
+                Dim pp = PontoMedida(area, mp.X, mp.Y)
+                Canvas.SetLeft(ponto, pp.X - 6)
+                Canvas.SetTop(ponto, pp.Y - 6)
+                cnvMedidas.Children.Add(ponto)
+            Next
             If criandoMouse.HasValue Then
-                previa = New MedidaReferencia() With {
-                    .Tipo = criandoTipo.Value, .X1 = criandoP1.Value.X, .Y1 = criandoP1.Value.Y,
-                    .X2 = criandoMouse.Value.X, .Y2 = criandoMouse.Value.Y}
+                If criandoTipo.Value = TipoMedida.Angulo Then
+                    ' Ângulo: antes do vértice a prévia é só um segmento; depois, o ângulo inteiro
+                    If criandoP2.HasValue Then
+                        previa = New MedidaReferencia() With {
+                            .Tipo = TipoMedida.Angulo, .X1 = criandoP1.Value.X, .Y1 = criandoP1.Value.Y,
+                            .X2 = criandoP2.Value.X, .Y2 = criandoP2.Value.Y, .X3 = criandoMouse.Value.X, .Y3 = criandoMouse.Value.Y}
+                    Else
+                        previa = New MedidaReferencia() With {
+                            .Tipo = TipoMedida.Medida, .X1 = criandoP1.Value.X, .Y1 = criandoP1.Value.Y,
+                            .X2 = criandoMouse.Value.X, .Y2 = criandoMouse.Value.Y}
+                    End If
+                Else
+                    previa = New MedidaReferencia() With {
+                        .Tipo = criandoTipo.Value, .X1 = criandoP1.Value.X, .Y1 = criandoP1.Value.Y,
+                        .X2 = criandoMouse.Value.X, .Y2 = criandoMouse.Value.Y}
+                End If
                 itens.Add(previa)
             End If
-            cnvMedidas.Children.Add(ponto)
         End If
 
         For Each m In itens
             If Not m.Visivel Then Continue For
             Dim selecionada = modoMedidas AndAlso m Is medidaSelecionada
-            Dim cor = If(m.Tipo = TipoMedida.Escala, CorEscala, CorMedida)
+            Dim cor = CorDoTipo(If(m Is previa AndAlso criandoTipo.HasValue AndAlso m.Tipo = TipoMedida.Medida, criandoTipo.Value, m.Tipo))
+            If m.Tipo = TipoMedida.Angulo Then
+                DesenharAngulo(m, area, selecionada, cor)
+                Continue For
+            End If
             Dim pincel = Paleta.Pincel(cor)
             Dim p1 = PontoMedida(area, m.X1, m.Y1), p2 = PontoMedida(area, m.X2, m.Y2)
 
@@ -189,10 +302,16 @@ Partial Class MainWindow
         End If
 
         If criandoTipo.HasValue Then
-            Dim nomeLinha = If(criandoTipo.Value = TipoMedida.Escala, "da escala", "da medida")
-            lblMedidasDica.Text = If(criandoP1.HasValue,
-                $"Clique no ponto final {nomeLinha} (Shift prende o ângulo; Esc cancela).",
-                $"Clique no vídeo no ponto inicial {nomeLinha} (Esc cancela).")
+            If criandoTipo.Value = TipoMedida.Angulo Then
+                lblMedidasDica.Text = If(Not criandoP1.HasValue, "Clique no vídeo na ponta do 1º braço do ângulo (Esc cancela).",
+                                         If(Not criandoP2.HasValue, "Clique no vértice (ponto do meio do ângulo).",
+                                            "Clique na ponta do 2º braço (Shift prende de 15 em 15°; Esc cancela)."))
+            Else
+                Dim nomeLinha = If(criandoTipo.Value = TipoMedida.Escala, "da escala", "da medida")
+                lblMedidasDica.Text = If(criandoP1.HasValue,
+                    $"Clique no ponto final {nomeLinha} (Shift prende o ângulo; Esc cancela).",
+                    $"Clique no vídeo no ponto inicial {nomeLinha} (Esc cancela).")
+            End If
         ElseIf escala Is Nothing Then
             lblMedidasDica.Text = "1) Clique em Escala e marque no vídeo os dois pontos de algo de medida conhecida. 2) Informe o valor real. 3) Use Medir para o restante."
         ElseIf escala.Valor <= 0 Then
@@ -217,13 +336,16 @@ Partial Class MainWindow
         svListaMedidas.Visibility = Visibility.Visible
 
         Dim estiloBotao = DirectCast(FindResource("BotaoListaLinha"), Style)
-        Dim numero As Integer = 0
+        Dim numero As Integer = 0, numeroAng As Integer = 0
         For Each m In lista
             Dim selecionada = m Is medidaSelecionada
             Dim opaco = If(m.Visivel, 1.0, 0.45)
             Dim nomeTexto As String
             If m.Tipo = TipoMedida.Escala Then
                 nomeTexto = "Escala"
+            ElseIf m.Tipo = TipoMedida.Angulo Then
+                numeroAng += 1
+                nomeTexto = $"Ângulo {numeroAng}"
             Else
                 numero += 1
                 nomeTexto = $"Medida {numero}"
@@ -238,7 +360,7 @@ Partial Class MainWindow
 
             Dim bolinha As New Border() With {
                 .Width = 10, .Height = 10, .CornerRadius = New CornerRadius(5), .Margin = New Thickness(0, 0, 8, 0),
-                .Background = Paleta.Pincel(If(m.Tipo = TipoMedida.Escala, CorEscala, CorMedida)),
+                .Background = Paleta.Pincel(CorDoTipo(m.Tipo)),
                 .VerticalAlignment = VerticalAlignment.Center, .Opacity = opaco}
             grade.Children.Add(bolinha)
 
@@ -355,7 +477,7 @@ Partial Class MainWindow
     Private Sub BtnAdicionarMedida_Click(sender As Object, e As RoutedEventArgs)
         Dim lista = MedidasDoVideo()
         If lista Is Nothing Then Return
-        Dim tipo = If(sender Is btnAddEscala, TipoMedida.Escala, TipoMedida.Medida)
+        Dim tipo = If(sender Is btnAddEscala, TipoMedida.Escala, If(sender Is btnAddAngulo, TipoMedida.Angulo, TipoMedida.Medida))
         ' Clicar de novo no mesmo botão cancela a criação em andamento
         If criandoTipo.HasValue AndAlso criandoTipo.Value = tipo Then
             CancelarCriacaoMedida()
@@ -376,6 +498,7 @@ Partial Class MainWindow
         ' Começa a criar: o 1º clique no vídeo define o começo e o 2º o fim
         criandoTipo = tipo
         criandoP1 = Nothing
+        criandoP2 = Nothing
         criandoMouse = Nothing
         medidaSelecionada = Nothing
         cnvMedidas.Cursor = Cursors.Cross
@@ -387,6 +510,7 @@ Partial Class MainWindow
         If Not criandoTipo.HasValue Then Return
         criandoTipo = Nothing
         criandoP1 = Nothing
+        criandoP2 = Nothing
         criandoMouse = Nothing
         If cnvMedidas IsNot Nothing Then cnvMedidas.ClearValue(FrameworkElement.CursorProperty)
         DesenharMedidas()
@@ -396,7 +520,8 @@ Partial Class MainWindow
     ' Ponto do clique em fração do vídeo (preso dentro dele); com Shift e o 1º ponto definido, prende o ângulo em 15°
     Private Function PontoDeCriacao(pos As Point, area As Rect) As Point
         If criandoP1.HasValue AndAlso Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) Then
-            Dim ini = PontoMedida(area, criandoP1.Value.X, criandoP1.Value.Y)
+            Dim refP = If(criandoP2.HasValue, criandoP2.Value, criandoP1.Value)   ' ângulo: o 3º ponto prende em relação ao vértice
+            Dim ini = PontoMedida(area, refP.X, refP.Y)
             Dim vx = pos.X - ini.X, vy = pos.Y - ini.Y
             Dim compr = Math.Sqrt(vx * vx + vy * vy)
             Dim ang = Math.Round(Math.Atan2(vy, vx) / (Math.PI / 12)) * (Math.PI / 12)
@@ -420,15 +545,30 @@ Partial Class MainWindow
             Return
         End If
         ' Dois cliques no mesmo lugar não formam uma linha: espera outro ponto
-        Dim a = PontoMedida(area, criandoP1.Value.X, criandoP1.Value.Y), b = PontoMedida(area, p.X, p.Y)
+        Dim ultimo = If(criandoP2.HasValue, criandoP2.Value, criandoP1.Value)
+        Dim a = PontoMedida(area, ultimo.X, ultimo.Y), b = PontoMedida(area, p.X, p.Y)
         If Math.Abs(a.X - b.X) < 4 AndAlso Math.Abs(a.Y - b.Y) < 4 Then Return
+
+        ' Ângulo: o 2º clique é o vértice; só o 3º cria
+        If criandoTipo.Value = TipoMedida.Angulo AndAlso Not criandoP2.HasValue Then
+            criandoP2 = p
+            criandoMouse = Nothing
+            DesenharMedidas()
+            AtualizarPainelMedidas()
+            Return
+        End If
 
         Dim nova As New MedidaReferencia() With {
             .Tipo = criandoTipo.Value, .X1 = criandoP1.Value.X, .Y1 = criandoP1.Value.Y, .X2 = p.X, .Y2 = p.Y}
+        If nova.Tipo = TipoMedida.Angulo Then
+            nova.X2 = criandoP2.Value.X : nova.Y2 = criandoP2.Value.Y
+            nova.X3 = p.X : nova.Y3 = p.Y
+        End If
         Dim escala = (nova.Tipo = TipoMedida.Escala)
         If escala Then lista.Insert(0, nova) Else lista.Add(nova)   ' a escala vai para o começo da lista
         criandoTipo = Nothing
         criandoP1 = Nothing
+        criandoP2 = Nothing
         criandoMouse = Nothing
         cnvMedidas.ClearValue(FrameworkElement.CursorProperty)
         medidaSelecionada = nova
@@ -473,10 +613,13 @@ Partial Class MainWindow
         If lista Is Nothing OrElse lista.Count = 0 Then Return
         Dim sb As New Text.StringBuilder()
         sb.AppendLine("Medidas de " & IO.Path.GetFileName(videoAtual.Caminho))
-        Dim numero As Integer = 0
+        Dim numero As Integer = 0, numeroAng As Integer = 0
         For Each m In lista
             If m.Tipo = TipoMedida.Escala Then
                 sb.AppendLine("Escala: " & TextoMedida(m).Replace("Escala: ", ""))
+            ElseIf m.Tipo = TipoMedida.Angulo Then
+                numeroAng += 1
+                sb.AppendLine($"Ângulo {numeroAng}: {TextoMedida(m)}")
             Else
                 numero += 1
                 sb.AppendLine($"Medida {numero}: {TextoMedida(m)}")
@@ -534,7 +677,7 @@ Partial Class MainWindow
         medidaSelecionada = m
         arrasteMedida = "corpo"
         arrasteMedidaInicio = e.GetPosition(cnvMedidas)
-        arrasteMedidaOrig = New MedidaReferencia() With {.X1 = m.X1, .Y1 = m.Y1, .X2 = m.X2, .Y2 = m.Y2}
+        arrasteMedidaOrig = New MedidaReferencia() With {.X1 = m.X1, .Y1 = m.Y1, .X2 = m.X2, .Y2 = m.Y2, .X3 = m.X3, .Y3 = m.Y3}
         cnvMedidas.CaptureMouse()
         DesenharMedidas()
         AtualizarPainelMedidas()
@@ -566,12 +709,41 @@ Partial Class MainWindow
         If arrasteMedida = "corpo" Then
             Dim o = arrasteMedidaOrig
             ' Move os dois pontos juntos, sem deixar nenhum sair do vídeo
+            Dim ang = (m.Tipo = TipoMedida.Angulo)
+            Dim minX = If(ang, Math.Min(o.X3, Math.Min(o.X1, o.X2)), Math.Min(o.X1, o.X2))
+            Dim maxX = If(ang, Math.Max(o.X3, Math.Max(o.X1, o.X2)), Math.Max(o.X1, o.X2))
+            Dim minY = If(ang, Math.Min(o.Y3, Math.Min(o.Y1, o.Y2)), Math.Min(o.Y1, o.Y2))
+            Dim maxY = If(ang, Math.Max(o.Y3, Math.Max(o.Y1, o.Y2)), Math.Max(o.Y1, o.Y2))
             Dim dx = (pos.X - arrasteMedidaInicio.X) / area.Width
             Dim dy = (pos.Y - arrasteMedidaInicio.Y) / area.Height
-            dx = Math.Max(-Math.Min(o.X1, o.X2), Math.Min(1 - Math.Max(o.X1, o.X2), dx))
-            dy = Math.Max(-Math.Min(o.Y1, o.Y2), Math.Min(1 - Math.Max(o.Y1, o.Y2), dy))
+            dx = Math.Max(-minX, Math.Min(1 - maxX, dx))
+            dy = Math.Max(-minY, Math.Min(1 - maxY, dy))
             m.X1 = o.X1 + dx : m.X2 = o.X2 + dx
             m.Y1 = o.Y1 + dy : m.Y2 = o.Y2 + dy
+            If ang Then
+                m.X3 = o.X3 + dx : m.Y3 = o.Y3 + dy
+            End If
+        ElseIf m.Tipo = TipoMedida.Angulo Then
+            ' Ângulo: pontas dos braços prendem em 15° em relação ao vértice; o vértice é livre
+            Dim ini = PontoMedida(area, m.X2, m.Y2)
+            Dim vx = pos.X - ini.X, vy = pos.Y - ini.Y
+            Dim nx As Double, ny As Double
+            If arrasteMedida = "p2" Then
+                nx = (pos.X - area.X) / area.Width : ny = (pos.Y - area.Y) / area.Height
+            Else
+                If Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) Then
+                    Dim compr = Math.Sqrt(vx * vx + vy * vy)
+                    Dim a = Math.Round(Math.Atan2(vy, vx) / (Math.PI / 12)) * (Math.PI / 12)
+                    vx = Math.Cos(a) * compr : vy = Math.Sin(a) * compr
+                End If
+                nx = (ini.X + vx - area.X) / area.Width : ny = (ini.Y + vy - area.Y) / area.Height
+            End If
+            nx = Math.Max(0, Math.Min(1, nx)) : ny = Math.Max(0, Math.Min(1, ny))
+            Select Case arrasteMedida
+                Case "p1" : m.X1 = nx : m.Y1 = ny
+                Case "p2" : m.X2 = nx : m.Y2 = ny
+                Case Else : m.X3 = nx : m.Y3 = ny
+            End Select
         Else
             ' Ponta: a outra fica parada; Shift prende o ângulo em múltiplos de 15°
             Dim arrastandoInicio = (arrasteMedida = "p1")
