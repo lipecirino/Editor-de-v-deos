@@ -12,15 +12,15 @@ Partial Class MainWindow
     Private panImagemX0 As Double, panImagemY0 As Double
 
     Private Function ImagemAberta() As Boolean
-        Return videoAtual IsNot Nothing AndAlso videoAtual.EhImagem
+        Return videoAtual IsNot Nothing   ' vale para imagens e vídeos
     End Function
 
     ' Aplica zoom/pan na figura e atualiza o selo; chamado ao trocar de arquivo e a cada mudança
     Private Sub AplicarZoomImagem()
         If imgFrameBuffer Is Nothing Then Return
         If Not ImagemAberta() Then
-            ' Vídeo (o quadro de buffer usa a mesma figura): sempre sem transformação
             imgFrameBuffer.RenderTransform = Transform.Identity
+            VisualizadorVideo.RenderTransform = Transform.Identity
             RenderOptions.SetBitmapScalingMode(imgFrameBuffer, BitmapScalingMode.Linear)
             bdrSeloZoom.Visibility = Visibility.Collapsed
             Return
@@ -34,8 +34,12 @@ Partial Class MainWindow
         End If
         imgFrameBuffer.RenderTransformOrigin = New Point(0.5, 0.5)
         imgFrameBuffer.RenderTransform = grupo
+        VisualizadorVideo.RenderTransformOrigin = New Point(0.5, 0.5)
+        VisualizadorVideo.RenderTransform = grupo.Clone()
         ' Bem ampliada, mostra os pixels nítidos (útil para medir)
-        RenderOptions.SetBitmapScalingMode(imgFrameBuffer, If(z >= 4, BitmapScalingMode.NearestNeighbor, BitmapScalingMode.Linear))
+        Dim modo = If(z >= 4, BitmapScalingMode.NearestNeighbor, BitmapScalingMode.Linear)
+        RenderOptions.SetBitmapScalingMode(imgFrameBuffer, modo)
+        RenderOptions.SetBitmapScalingMode(VisualizadorVideo, modo)
         lblSeloZoom.Text = $"{z * 100:0}%"
         bdrSeloZoom.Visibility = If(z > 1.0001, Visibility.Visible, Visibility.Collapsed)
     End Sub

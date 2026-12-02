@@ -46,7 +46,7 @@ Partial Class MainWindow
         Dim s = Math.Min(cw / vw, ch / vh)
         Dim w = vw * s, h = vh * s
         ' Imagem com zoom/pan: a área ampliada e deslocada (linhas e medidas acompanham a imagem)
-        If videoAtual IsNot Nothing AndAlso videoAtual.EhImagem Then
+        If videoAtual IsNot Nothing Then
             Dim z = videoAtual.ZoomImagem
             Dim cx = cw / 2 + videoAtual.PanXImagem * w, cy = ch / 2 + videoAtual.PanYImagem * h
             Return New Rect(cx - w * z / 2, cy - h * z / 2, w * z, h * z)
