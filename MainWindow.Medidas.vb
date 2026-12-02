@@ -14,6 +14,11 @@ Partial Class MainWindow
     Private arrasteMedidaOrig As MedidaReferencia    ' cópia dos pontos no início do arraste
     Private atualizandoPainelMedidas As Boolean = False
 
+    ' Criação por dois cliques: o 1º define o começo e o 2º o fim (pontos em frações do vídeo)
+    Private criandoTipo As TipoMedida? = Nothing
+    Private criandoP1 As Point? = Nothing
+    Private criandoMouse As Point? = Nothing
+
     Private Function MedidasDoVideo() As List(Of MedidaReferencia)
         Return If(videoAtual IsNot Nothing, videoAtual.Medidas, Nothing)
     End Function
@@ -65,11 +70,31 @@ Partial Class MainWindow
         cnvMedidas.Background = If(modoMedidas, Brushes.Transparent, Nothing)
 
         Dim lista = MedidasDoVideo()
-        If lista Is Nothing OrElse lista.Count = 0 Then Return
+        If lista Is Nothing OrElse (lista.Count = 0 AndAlso Not criandoTipo.HasValue) Then Return
         Dim area = AreaVideoLinhas()
         If area.IsEmpty Then Return
 
-        For Each m In lista
+        ' Criando: o primeiro ponto fica marcado e a linha acompanha o mouse até o 2º clique
+        Dim previa As MedidaReferencia = Nothing
+        Dim itens As New List(Of MedidaReferencia)(lista)
+        If criandoTipo.HasValue AndAlso criandoP1.HasValue Then
+            Dim cp = If(criandoTipo.Value = TipoMedida.Escala, CorEscala, CorMedida)
+            Dim ponto As New Shapes.Ellipse() With {
+                .Width = 12, .Height = 12, .Fill = Brushes.White, .Stroke = Paleta.Pincel(cp), .StrokeThickness = 3,
+                .IsHitTestVisible = False}
+            Dim pp = PontoMedida(area, criandoP1.Value.X, criandoP1.Value.Y)
+            Canvas.SetLeft(ponto, pp.X - 6)
+            Canvas.SetTop(ponto, pp.Y - 6)
+            If criandoMouse.HasValue Then
+                previa = New MedidaReferencia() With {
+                    .Tipo = criandoTipo.Value, .X1 = criandoP1.Value.X, .Y1 = criandoP1.Value.Y,
+                    .X2 = criandoMouse.Value.X, .Y2 = criandoMouse.Value.Y}
+                itens.Add(previa)
+            End If
+            cnvMedidas.Children.Add(ponto)
+        End If
+
+        For Each m In itens
             If Not m.Visivel Then Continue For
             Dim selecionada = modoMedidas AndAlso m Is medidaSelecionada
             Dim cor = If(m.Tipo = TipoMedida.Escala, CorEscala, CorMedida)
@@ -118,7 +143,7 @@ Partial Class MainWindow
             Canvas.SetTop(etiqueta, Math.Max(0, Math.Min(cnvMedidas.ActualHeight - tam.Height, cy - tam.Height / 2)))
             cnvMedidas.Children.Add(etiqueta)
 
-            If modoMedidas Then
+            If modoMedidas AndAlso Not criandoTipo.HasValue Then
                 ' Área de clique mais larga que o traço, para ser fácil de pegar
                 Dim alvo = NovaLinhaShape(p1, p2, Brushes.Transparent, 16)
                 alvo.IsHitTestVisible = True
@@ -163,8 +188,13 @@ Partial Class MainWindow
             rbUnPol.IsChecked = (escala.Unidade = "pol")
         End If
 
-        If escala Is Nothing Then
-            lblMedidasDica.Text = "1) Clique em Escala e ajuste a linha sobre algo de medida conhecida. 2) Informe o valor real. 3) Use Medir para o restante."
+        If criandoTipo.HasValue Then
+            Dim nomeLinha = If(criandoTipo.Value = TipoMedida.Escala, "da escala", "da medida")
+            lblMedidasDica.Text = If(criandoP1.HasValue,
+                $"Clique no ponto final {nomeLinha} (Shift prende o ângulo; Esc cancela).",
+                $"Clique no vídeo no ponto inicial {nomeLinha} (Esc cancela).")
+        ElseIf escala Is Nothing Then
+            lblMedidasDica.Text = "1) Clique em Escala e marque no vídeo os dois pontos de algo de medida conhecida. 2) Informe o valor real. 3) Use Medir para o restante."
         ElseIf escala.Valor <= 0 Then
             lblMedidasDica.Text = "Informe a medida real do segmento de escala (amarelo)."
         ElseIf medidaSelecionada IsNot Nothing Then
@@ -302,6 +332,7 @@ Partial Class MainWindow
 
     Private Sub BtnMedidas_Unchecked(sender As Object, e As RoutedEventArgs)
         modoMedidas = False
+        CancelarCriacaoMedida()
         medidaSelecionada = Nothing
         arrasteMedida = ""
         pnlMedidas.Visibility = Visibility.Collapsed
@@ -312,6 +343,7 @@ Partial Class MainWindow
     ' Troca de vídeo: cada vídeo tem as próprias medidas
     Private Sub AtualizarMedidasDoVideo()
         If btnMedidas Is Nothing Then Return
+        CancelarCriacaoMedida()
         medidaSelecionada = Nothing
         arrasteMedida = ""
         btnMedidas.IsEnabled = videoAtual IsNot Nothing
@@ -323,36 +355,94 @@ Partial Class MainWindow
     Private Sub BtnAdicionarMedida_Click(sender As Object, e As RoutedEventArgs)
         Dim lista = MedidasDoVideo()
         If lista Is Nothing Then Return
-        If sender Is btnAddEscala Then
+        Dim tipo = If(sender Is btnAddEscala, TipoMedida.Escala, TipoMedida.Medida)
+        ' Clicar de novo no mesmo botão cancela a criação em andamento
+        If criandoTipo.HasValue AndAlso criandoTipo.Value = tipo Then
+            CancelarCriacaoMedida()
+            Return
+        End If
+        If tipo = TipoMedida.Escala Then
             Dim existente = EscalaDoVideo()
             If existente IsNot Nothing Then
                 ' Só existe uma escala por vídeo: o botão a seleciona
+                CancelarCriacaoMedida()
                 existente.Visivel = True
                 medidaSelecionada = existente
                 DesenharMedidas()
                 AtualizarPainelMedidas()
                 Return
             End If
-            Dim escala As New MedidaReferencia() With {.Tipo = TipoMedida.Escala, .Y1 = 0.3, .Y2 = 0.3}
-            ' A escala vai para o começo da lista
-            lista.Insert(0, escala)
-            medidaSelecionada = escala
+        End If
+        ' Começa a criar: o 1º clique no vídeo define o começo e o 2º o fim
+        criandoTipo = tipo
+        criandoP1 = Nothing
+        criandoMouse = Nothing
+        medidaSelecionada = Nothing
+        cnvMedidas.Cursor = Cursors.Cross
+        DesenharMedidas()
+        AtualizarPainelMedidas()
+    End Sub
+
+    Private Sub CancelarCriacaoMedida()
+        If Not criandoTipo.HasValue Then Return
+        criandoTipo = Nothing
+        criandoP1 = Nothing
+        criandoMouse = Nothing
+        If cnvMedidas IsNot Nothing Then cnvMedidas.ClearValue(FrameworkElement.CursorProperty)
+        DesenharMedidas()
+        AtualizarPainelMedidas()
+    End Sub
+
+    ' Ponto do clique em fração do vídeo (preso dentro dele); com Shift e o 1º ponto definido, prende o ângulo em 15°
+    Private Function PontoDeCriacao(pos As Point, area As Rect) As Point
+        If criandoP1.HasValue AndAlso Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) Then
+            Dim ini = PontoMedida(area, criandoP1.Value.X, criandoP1.Value.Y)
+            Dim vx = pos.X - ini.X, vy = pos.Y - ini.Y
+            Dim compr = Math.Sqrt(vx * vx + vy * vy)
+            Dim ang = Math.Round(Math.Atan2(vy, vx) / (Math.PI / 12)) * (Math.PI / 12)
+            pos = New Point(ini.X + Math.Cos(ang) * compr, ini.Y + Math.Sin(ang) * compr)
+        End If
+        Return New Point(Math.Max(0, Math.Min(1, (pos.X - area.X) / area.Width)),
+                         Math.Max(0, Math.Min(1, (pos.Y - area.Y) / area.Height)))
+    End Function
+
+    ' Clique na tela durante a criação: 1º define o começo; 2º define o fim e cria a linha
+    Private Sub ClicarCriacaoMedida(pos As Point)
+        Dim area = AreaVideoLinhas()
+        Dim lista = MedidasDoVideo()
+        If area.IsEmpty OrElse area.Width <= 0 OrElse area.Height <= 0 OrElse lista Is Nothing Then Return
+        Dim p = PontoDeCriacao(pos, area)
+        If Not criandoP1.HasValue Then
+            criandoP1 = p
+            criandoMouse = Nothing
             DesenharMedidas()
             AtualizarPainelMedidas()
+            Return
+        End If
+        ' Dois cliques no mesmo lugar não formam uma linha: espera outro ponto
+        Dim a = PontoMedida(area, criandoP1.Value.X, criandoP1.Value.Y), b = PontoMedida(area, p.X, p.Y)
+        If Math.Abs(a.X - b.X) < 4 AndAlso Math.Abs(a.Y - b.Y) < 4 Then Return
+
+        Dim nova As New MedidaReferencia() With {
+            .Tipo = criandoTipo.Value, .X1 = criandoP1.Value.X, .Y1 = criandoP1.Value.Y, .X2 = p.X, .Y2 = p.Y}
+        Dim escala = (nova.Tipo = TipoMedida.Escala)
+        If escala Then lista.Insert(0, nova) Else lista.Add(nova)   ' a escala vai para o começo da lista
+        criandoTipo = Nothing
+        criandoP1 = Nothing
+        criandoMouse = Nothing
+        cnvMedidas.ClearValue(FrameworkElement.CursorProperty)
+        medidaSelecionada = nova
+        DesenharMedidas()
+        AtualizarPainelMedidas()
+        If escala Then
+            ' Escala nova: já deixa o campo da medida real pronto para digitar
             Dispatcher.BeginInvoke(Threading.DispatcherPriority.Input, Sub()
                                                                             txtEscalaValor.Focus()
                                                                             txtEscalaValor.SelectAll()
                                                                         End Sub)
-        Else
-            Dim n = lista.Where(Function(x) x.Tipo = TipoMedida.Medida).Count()
-            Dim y = 0.45 + 0.08 * (n Mod 5)               ' cada nova um pouco abaixo da anterior
-            Dim nova As New MedidaReferencia() With {.Tipo = TipoMedida.Medida, .X1 = 0.35, .X2 = 0.65, .Y1 = y, .Y2 = y}
-            lista.Add(nova)
-            medidaSelecionada = nova
-            DesenharMedidas()
-            AtualizarPainelMedidas()
         End If
     End Sub
+
 
     Private Sub TxtEscalaValor_TextChanged(sender As Object, e As TextChangedEventArgs)
         If atualizandoPainelMedidas Then Return
@@ -406,6 +496,10 @@ Partial Class MainWindow
 
     ' Delete com o modo ligado apaga a medida selecionada
     Private Function TratarTeclaMedidas(e As KeyEventArgs) As Boolean
+        If criandoTipo.HasValue AndAlso e.Key = Key.Escape Then
+            CancelarCriacaoMedida()
+            Return True
+        End If
         If Not modoMedidas OrElse medidaSelecionada Is Nothing OrElse e.Key <> Key.Delete Then Return False
         If TypeOf Keyboard.FocusedElement Is TextBox Then Return False
         Return ExcluirMedida(medidaSelecionada)
@@ -421,6 +515,10 @@ Partial Class MainWindow
     Private Sub CnvMedidas_MouseLeftButtonDown(sender As Object, e As MouseButtonEventArgs)
         e.Handled = True
         If DigitandoValorMedida() Then Keyboard.ClearFocus()
+        If criandoTipo.HasValue Then
+            ClicarCriacaoMedida(e.GetPosition(cnvMedidas))
+            Return
+        End If
         If medidaSelecionada IsNot Nothing Then
             medidaSelecionada = Nothing
             DesenharMedidas()
@@ -450,6 +548,15 @@ Partial Class MainWindow
     End Sub
 
     Private Sub CnvMedidas_MouseMove(sender As Object, e As MouseEventArgs)
+        ' Criando: depois do 1º clique a linha acompanha o mouse
+        If criandoTipo.HasValue Then
+            Dim areaC = AreaVideoLinhas()
+            If criandoP1.HasValue AndAlso Not areaC.IsEmpty AndAlso areaC.Width > 0 AndAlso areaC.Height > 0 Then
+                criandoMouse = PontoDeCriacao(e.GetPosition(cnvMedidas), areaC)
+                DesenharMedidas()
+            End If
+            Return
+        End If
         If arrasteMedida = "" OrElse medidaSelecionada Is Nothing OrElse e.LeftButton <> MouseButtonState.Pressed Then Return
         Dim area = AreaVideoLinhas()
         If area.IsEmpty OrElse area.Width <= 0 OrElse area.Height <= 0 Then Return
