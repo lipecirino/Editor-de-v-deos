@@ -2,33 +2,110 @@
 Imports System.IO
 Imports System.Windows.Media
 
-' --- CLASSE DE DADOS PARA CACHE DE CRONOANÁLISE ---
+' --- DADOS SALVOS DA CRONOANÁLISE (crono_cache.json, local) ---
+' Já organizados como tabelas de um banco relacional, para poderem ir e voltar de um banco sem conversão:
+'   Video (Id)  1 ─ N  Operacao (Id, VideoId)  1 ─ N  Medicao (OperacaoId, Ordem)
+' Os IDs são GUIDs gerados no próprio programa: registros de máquinas diferentes não colidem.
+' Datas em UTC. Arquivos antigos (4 pares Inicio1..Fim4 fixos) são convertidos ao carregar (MigrarLegado).
+<Serializable()>
+Public Class MedicaoCache
+    Public Property Ordem As Integer = 1          ' par 1 a 4 da linha
+    Public Property Inicio As Double = 0          ' segundos no vídeo
+    Public Property Fim As Double = 0
+End Class
+
 <Serializable()>
 Public Class CronoAnaliseCacheEntry
+    Public Property Id As String = ""
     Public Property Operacao As String = ""
     Public Property Cliente As String = ""
     Public Property NumeroAmostras As Integer = 0
-    Public Property Inicio1 As Double = 0
-    Public Property Fim1 As Double = 0
-    Public Property Inicio2 As Double = 0
-    Public Property Fim2 As Double = 0
-    Public Property Inicio3 As Double = 0
-    Public Property Fim3 As Double = 0
-    Public Property Inicio4 As Double = 0
-    Public Property Fim4 As Double = 0
+    Public Property CriadoEm As DateTime? = Nothing
+    Public Property CriadoPor As String = ""
+    Public Property AlteradoEm As DateTime? = Nothing
+    Public Property AlteradoPor As String = ""
+    Public Property Medicoes As New List(Of MedicaoCache)()
+
+    ' Formato antigo: só lidos de arquivos velhos, nunca mais gravados
+    <Text.Json.Serialization.JsonIgnore(Condition:=Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)>
+    Public Property Inicio1 As Double?
+    <Text.Json.Serialization.JsonIgnore(Condition:=Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)>
+    Public Property Fim1 As Double?
+    <Text.Json.Serialization.JsonIgnore(Condition:=Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)>
+    Public Property Inicio2 As Double?
+    <Text.Json.Serialization.JsonIgnore(Condition:=Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)>
+    Public Property Fim2 As Double?
+    <Text.Json.Serialization.JsonIgnore(Condition:=Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)>
+    Public Property Inicio3 As Double?
+    <Text.Json.Serialization.JsonIgnore(Condition:=Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)>
+    Public Property Fim3 As Double?
+    <Text.Json.Serialization.JsonIgnore(Condition:=Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)>
+    Public Property Inicio4 As Double?
+    <Text.Json.Serialization.JsonIgnore(Condition:=Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)>
+    Public Property Fim4 As Double?
+
+    ' Converte os 4 pares antigos em medições e garante ID; True se mudou algo
+    Public Function MigrarLegado() As Boolean
+        Dim mudou = False
+        If String.IsNullOrWhiteSpace(Id) Then Id = Guid.NewGuid().ToString() : mudou = True
+        Dim pares = {(Inicio1, Fim1), (Inicio2, Fim2), (Inicio3, Fim3), (Inicio4, Fim4)}
+        If pares.Any(Function(p) p.Item1.HasValue OrElse p.Item2.HasValue) Then
+            If Medicoes.Count = 0 Then
+                For i = 0 To pares.Length - 1
+                    Dim ini = pares(i).Item1.GetValueOrDefault(), fim = pares(i).Item2.GetValueOrDefault()
+                    If ini > 0 OrElse fim > 0 Then Medicoes.Add(New MedicaoCache With {.Ordem = i + 1, .Inicio = ini, .Fim = fim})
+                Next
+            End If
+            Inicio1 = Nothing : Fim1 = Nothing : Inicio2 = Nothing : Fim2 = Nothing
+            Inicio3 = Nothing : Fim3 = Nothing : Inicio4 = Nothing : Fim4 = Nothing
+            mudou = True
+        End If
+        Return mudou
+    End Function
+
+    ' Mesmo conteúdo (ignora ID e datas)? Usado para só mudar AlteradoEm quando algo mudou de fato
+    Public Function MesmoConteudo(o As CronoAnaliseCacheEntry) As Boolean
+        If o Is Nothing Then Return False
+        If If(Operacao, "") <> If(o.Operacao, "") OrElse If(Cliente, "") <> If(o.Cliente, "") OrElse NumeroAmostras <> o.NumeroAmostras Then Return False
+        If Medicoes.Count <> o.Medicoes.Count Then Return False
+        Dim a = Medicoes.OrderBy(Function(m) m.Ordem).ToList(), b = o.Medicoes.OrderBy(Function(m) m.Ordem).ToList()
+        For i = 0 To a.Count - 1
+            If a(i).Ordem <> b(i).Ordem OrElse Math.Abs(a(i).Inicio - b(i).Inicio) > 0.0005 OrElse Math.Abs(a(i).Fim - b(i).Fim) > 0.0005 Then Return False
+        Next
+        Return True
+    End Function
 End Class
 
 <Serializable()>
 Public Class VideoCacheData
+    Public Property Id As String = ""
     Public Property CaminhoVideo As String = ""
     Public Property NomeVideo As String = ""
+    Public Property TamanhoBytes As Long = 0      ' ajuda a reconhecer o mesmo arquivo em outra pasta/máquina
     Public Property TemCronoAnalise As Boolean = False
     Public Property CronoAnalises As New List(Of CronoAnaliseCacheEntry)()
 End Class
 
 <Serializable()>
 Public Class CacheGlobal
+    Public Const VERSAO_ATUAL As Integer = 2
+    Public Property Versao As Integer = 0         ' 0 = arquivo do formato antigo (sem o campo)
     Public Property Videos As New List(Of VideoCacheData)()
+
+    ' Garante IDs e converte o formato antigo; True se precisa regravar
+    Public Function Migrar() As Boolean
+        Dim mudou = (Versao <> VERSAO_ATUAL)
+        For Each v In Videos
+            If String.IsNullOrWhiteSpace(v.Id) Then v.Id = Guid.NewGuid().ToString() : mudou = True
+            If v.CronoAnalises Is Nothing Then v.CronoAnalises = New List(Of CronoAnaliseCacheEntry)() : mudou = True
+            For Each c In v.CronoAnalises
+                If c.Medicoes Is Nothing Then c.Medicoes = New List(Of MedicaoCache)()
+                If c.MigrarLegado() Then mudou = True
+            Next
+        Next
+        Versao = VERSAO_ATUAL
+        Return mudou
+    End Function
 End Class
 
 ' --- SEGMENTO DE CORTE (INÍCIO/FIM EM SEGUNDOS) ---
@@ -619,18 +696,40 @@ Public Class CronoAnaliseEntry
     End Function
 
     ' --- Conversão de/para o cache em disco ---
+    ' Identidade e histórico da linha (vêm do cache e voltam para ele; não aparecem na tela)
+    Public Property Id As String = ""
+    Public Property CriadoEm As DateTime? = Nothing
+    Public Property CriadoPor As String = ""
+    Public Property AlteradoEm As DateTime? = Nothing
+    Public Property AlteradoPor As String = ""
+
     Public Shared Function DoCache(c As CronoAnaliseCacheEntry) As CronoAnaliseEntry
-        Return New CronoAnaliseEntry() With {
-            .Operacao = c.Operacao, .Cliente = c.Cliente, .NumeroAmostras = c.NumeroAmostras,
-            .Inicio1 = c.Inicio1, .Fim1 = c.Fim1, .Inicio2 = c.Inicio2, .Fim2 = c.Fim2,
-            .Inicio3 = c.Inicio3, .Fim3 = c.Fim3, .Inicio4 = c.Inicio4, .Fim4 = c.Fim4}
+        Dim e As New CronoAnaliseEntry() With {
+            .Id = c.Id, .CriadoEm = c.CriadoEm, .CriadoPor = c.CriadoPor, .AlteradoEm = c.AlteradoEm, .AlteradoPor = c.AlteradoPor,
+            .Operacao = c.Operacao, .Cliente = c.Cliente, .NumeroAmostras = c.NumeroAmostras}
+        For Each m In c.Medicoes
+            If m.Ordem < 1 OrElse m.Ordem > NUM_PARES Then Continue For   ' a tela só tem 4 pares
+            e.SetValorCampo(2 * (m.Ordem - 1), m.Inicio)
+            e.SetValorCampo(2 * (m.Ordem - 1) + 1, m.Fim)
+        Next
+        Return e
     End Function
 
+    ' Gera o registro do cache; a linha nova ganha ID e data de criação aqui (e guarda, para não mudar depois)
     Public Function ParaCache() As CronoAnaliseCacheEntry
-        Return New CronoAnaliseCacheEntry() With {
-            .Operacao = Operacao, .Cliente = Cliente, .NumeroAmostras = NumeroAmostras,
-            .Inicio1 = Inicio1, .Fim1 = Fim1, .Inicio2 = Inicio2, .Fim2 = Fim2,
-            .Inicio3 = Inicio3, .Fim3 = Fim3, .Inicio4 = Inicio4, .Fim4 = Fim4}
+        If String.IsNullOrWhiteSpace(Id) Then Id = Guid.NewGuid().ToString()
+        If Not CriadoEm.HasValue Then
+            CriadoEm = DateTime.UtcNow
+            CriadoPor = Environment.UserName
+        End If
+        Dim c As New CronoAnaliseCacheEntry() With {
+            .Id = Id, .CriadoEm = CriadoEm, .CriadoPor = CriadoPor, .AlteradoEm = AlteradoEm, .AlteradoPor = AlteradoPor,
+            .Operacao = If(Operacao, ""), .Cliente = If(Cliente, ""), .NumeroAmostras = NumeroAmostras}
+        For p = 0 To NUM_PARES - 1
+            Dim ini = _valores(2 * p), fim = _valores(2 * p + 1)
+            If ini > 0 OrElse fim > 0 Then c.Medicoes.Add(New MedicaoCache With {.Ordem = p + 1, .Inicio = ini, .Fim = fim})
+        Next
+        Return c
     End Function
 
     Public Shared Function SegundosParaCrono(segundos As Double) As String

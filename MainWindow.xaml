@@ -909,6 +909,19 @@
                                     ToolTip="Mais opções">
                                 <Button.ContextMenu>
                                     <ContextMenu>
+                                        <MenuItem Header="Exportar pacote para banco de dados…" Click="BtnExportarBanco_Click"
+                                                  ToolTip="Cria uma pasta com um CSV por tabela (vídeos, operações, medições) e o schema.sql, com todos os vídeos">
+                                            <MenuItem.Icon>
+                                                <TextBlock Style="{StaticResource Icone}" Text="&#xEDE1;"/>
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Importar pacote de banco de dados…" Click="BtnImportarBanco_Click"
+                                                  ToolTip="Lê uma pasta exportada (ou gerada a partir do banco) e mescla pelo ID; a versão mais recente de cada operação vence">
+                                            <MenuItem.Icon>
+                                                <TextBlock Style="{StaticResource Icone}" Text="&#xE8B5;"/>
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator/>
                                         <MenuItem Name="btnLimparCache" Header="Limpar cache de todas as cronoanálises…" Foreground="{DynamicResource CorVermelho}" Click="BtnLimparCache_Click">
                                             <MenuItem.Icon>
                                                 <TextBlock Style="{StaticResource Icone}" Text="&#xE74D;" Foreground="{DynamicResource CorVermelho}"/>

@@ -376,7 +376,15 @@ Partial Class MainWindow
             If File.Exists(caminhoCache) Then
                 Dim json = File.ReadAllText(caminhoCache)
                 Dim options = New JsonSerializerOptions() With {.PropertyNameCaseInsensitive = True}
-                cacheGlobal = JsonSerializer.Deserialize(Of CacheGlobal)(json, options)
+                cacheGlobal = If(JsonSerializer.Deserialize(Of CacheGlobal)(json, options), New CacheGlobal())
+                ' Formato antigo: guarda uma cópia e regrava já no formato novo (com IDs e medições)
+                If cacheGlobal.Versao < CacheGlobal.VERSAO_ATUAL Then
+                    Try
+                        File.Copy(caminhoCache, caminhoCache & $".v{cacheGlobal.Versao}.bak", True)
+                    Catch
+                    End Try
+                End If
+                If cacheGlobal.Migrar() Then SalvarCache()
             Else
                 cacheGlobal = New CacheGlobal()
             End If
@@ -388,6 +396,7 @@ Partial Class MainWindow
 
     Private Sub SalvarCache()
         Try
+            cacheGlobal.Versao = CacheGlobal.VERSAO_ATUAL
             Dim options = New JsonSerializerOptions() With {.WriteIndented = True, .PropertyNameCaseInsensitive = True}
             Dim json = JsonSerializer.Serialize(cacheGlobal, options)
             File.WriteAllText(caminhoCache, json, Text.Encoding.UTF8)
@@ -408,8 +417,10 @@ Partial Class MainWindow
         Dim cache = cacheGlobal.Videos.FirstOrDefault(Function(v) v.CaminhoVideo = caminhoVideo)
         If cache Is Nothing Then
             cache = New VideoCacheData() With {
+                .Id = Guid.NewGuid().ToString(),
                 .CaminhoVideo = caminhoVideo,
-                .NomeVideo = Path.GetFileName(caminhoVideo)
+                .NomeVideo = Path.GetFileName(caminhoVideo),
+                .TamanhoBytes = TamanhoArquivo(caminhoVideo)
             }
             cacheGlobal.Videos.Add(cache)
         End If
@@ -440,10 +451,22 @@ Partial Class MainWindow
 
         Dim cache = ObterCacheVideo(videoTarefa.Caminho)
         If cache Is Nothing Then Return
+        If cache.TamanhoBytes <= 0 Then cache.TamanhoBytes = TamanhoArquivo(videoTarefa.Caminho)
+        Dim anteriores = cache.CronoAnalises.Where(Function(c) Not String.IsNullOrWhiteSpace(c.Id)).
+            GroupBy(Function(c) c.Id).ToDictionary(Function(g) g.Key, Function(g) g.First())
         cache.CronoAnalises.Clear()
 
         For Each entry In cronoEntries
-            cache.CronoAnalises.Add(entry.ParaCache())
+            Dim novo = entry.ParaCache()
+            ' Só marca como alterada a linha que mudou de fato desde a última gravação
+            Dim anterior As CronoAnaliseCacheEntry = Nothing
+            If Not (anteriores.TryGetValue(novo.Id, anterior) AndAlso novo.MesmoConteudo(anterior)) OrElse Not novo.AlteradoEm.HasValue Then
+                novo.AlteradoEm = DateTime.UtcNow
+                novo.AlteradoPor = Environment.UserName
+                entry.AlteradoEm = novo.AlteradoEm
+                entry.AlteradoPor = novo.AlteradoPor
+            End If
+            cache.CronoAnalises.Add(novo)
         Next
 
         cache.TemCronoAnalise = (cronoEntries.Count > 0)
