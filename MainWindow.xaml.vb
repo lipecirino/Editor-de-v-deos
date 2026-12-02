@@ -790,6 +790,7 @@ Partial Class MainWindow
         End If
 
         AtualizarControlesImagem()
+        AplicarZoomImagem()
 
         ' Cada vídeo lembra a própria rotação de visualização
         btnGirarEsquerda.IsEnabled = Not vazio

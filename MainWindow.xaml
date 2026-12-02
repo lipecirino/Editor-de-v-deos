@@ -315,10 +315,12 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <Border Background="Black" CornerRadius="10" MouseLeftButtonDown="BorderVideo_MouseLeftButtonDown">
+                <Border Name="bdrVideo" Background="Black" CornerRadius="10" MouseLeftButtonDown="BorderVideo_MouseLeftButtonDown"
+                        PreviewMouseWheel="BdrVideo_PreviewMouseWheel" PreviewMouseDown="BdrVideo_PreviewMouseDown"
+                        PreviewMouseMove="BdrVideo_PreviewMouseMove" PreviewMouseUp="BdrVideo_PreviewMouseUp">
                 <Grid ClipToBounds="True">
                     <!-- Rotação só da visualização (não afeta a exportação) -->
-                    <Grid Name="gridVideoGirado">
+                    <Grid Name="gridVideoGirado" ClipToBounds="True">
                         <Grid.LayoutTransform>
                             <RotateTransform x:Name="rotVisualizacao" Angle="0"/>
                         </Grid.LayoutTransform>
@@ -590,6 +592,26 @@
                             <Button Content="&#xE711;" FontFamily="{StaticResource FonteIcones}" FontSize="9" Width="20" Height="20" Margin="8,0,0,0"
                                     Foreground="White" Background="#33FFFFFF" BorderThickness="0" Cursor="Hand"
                                     ToolTip="Voltar à orientação original" Click="BtnRotacaoReset_Click">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}" CornerRadius="10">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                    <!-- Zoom da imagem: aparece quando a imagem está ampliada, com atalho para ajustar à tela -->
+                    <Border Name="bdrSeloZoom" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="10"
+                            Background="#B31C1C1E" CornerRadius="8" Padding="10,4,4,4"
+                            ToolTip="Roda do mouse: zoom. Botão do meio (ou arrastar): move a imagem">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icone}" Text="&#xE71E;" FontSize="12" Foreground="White" Margin="0,0,6,0"/>
+                            <TextBlock Name="lblSeloZoom" Text="100%" FontSize="12" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                            <Button Content="&#xE711;" FontFamily="{StaticResource FonteIcones}" FontSize="9" Width="20" Height="20" Margin="8,0,0,0"
+                                    Foreground="White" Background="#33FFFFFF" BorderThickness="0" Cursor="Hand" Focusable="False"
+                                    ToolTip="Ajustar à tela" Click="BtnZoomReset_Click">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border Background="{TemplateBinding Background}" CornerRadius="10">

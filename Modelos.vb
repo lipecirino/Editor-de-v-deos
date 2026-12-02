@@ -271,6 +271,10 @@ Public Class VideoTarefa
     Public Property LinhasReferencia As New List(Of LinhaReferencia)()
     ' Escala e medidas tiradas sobre este vídeo: também só na tela e só nesta sessão
     Public Property Medidas As New List(Of MedidaReferencia)()
+    ' Zoom e deslocamento da imagem (só imagens, só na tela): pan em frações do tamanho da imagem ajustada à tela
+    Public Property ZoomImagem As Double = 1
+    Public Property PanXImagem As Double = 0
+    Public Property PanYImagem As Double = 0
 
     ' --- Miniatura e duração exibidas no card da galeria (carregadas em segundo plano) ---
     Private _miniatura As ImageSource

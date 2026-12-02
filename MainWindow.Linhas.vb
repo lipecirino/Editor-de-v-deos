@@ -45,6 +45,12 @@ Partial Class MainWindow
         If vw <= 0 OrElse vh <= 0 Then Return New Rect(0, 0, cw, ch)
         Dim s = Math.Min(cw / vw, ch / vh)
         Dim w = vw * s, h = vh * s
+        ' Imagem com zoom/pan: a área ampliada e deslocada (linhas e medidas acompanham a imagem)
+        If videoAtual IsNot Nothing AndAlso videoAtual.EhImagem Then
+            Dim z = videoAtual.ZoomImagem
+            Dim cx = cw / 2 + videoAtual.PanXImagem * w, cy = ch / 2 + videoAtual.PanYImagem * h
+            Return New Rect(cx - w * z / 2, cy - h * z / 2, w * z, h * z)
+        End If
         Return New Rect((cw - w) / 2, (ch - h) / 2, w, h)
     End Function
 
@@ -653,6 +659,7 @@ Partial Class MainWindow
     ' --- Mouse na camada ---
 
     Private Sub CnvLinhas_SizeChanged(sender As Object, e As SizeChangedEventArgs)
+        AplicarZoomImagem()
         DesenharLinhasReferencia()
     End Sub
 
