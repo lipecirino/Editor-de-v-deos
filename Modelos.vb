@@ -155,6 +155,15 @@ Public Class VideoTarefa
         End Set
     End Property
 
+    Public Shared ReadOnly ExtensoesImagem As String() = {".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff"}
+
+    ' Imagem: só aceita linhas e medidas (sem player, corte, cronoanálise nem exportação)
+    Public ReadOnly Property EhImagem As Boolean
+        Get
+            Return ExtensoesImagem.Contains(System.IO.Path.GetExtension(If(_caminho, "")).ToLowerInvariant())
+        End Get
+    End Property
+
     ' Primeiro tempo registrado do próximo segmento (-1 = nenhum)
     Public Property TempoPendente As Double = -1
     Public Property FiltroFFmpeg As String = ""

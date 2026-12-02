@@ -36,6 +36,8 @@ Partial Class MainWindow
         Dim cw = cnvLinhas.ActualWidth, ch = cnvLinhas.ActualHeight
         If cw <= 0 OrElse ch <= 0 Then Return Rect.Empty
         Dim vw As Double = VisualizadorVideo.NaturalVideoWidth, vh As Double = VisualizadorVideo.NaturalVideoHeight
+        ' Imagem aberta: vale o tamanho dela, não o do último vídeo tocado
+        If videoAtual IsNot Nothing AndAlso videoAtual.EhImagem Then vw = 0 : vh = 0
         If vw <= 0 OrElse vh <= 0 Then
             Dim src = TryCast(imgFrameBuffer.Source, BitmapSource)
             If src IsNot Nothing Then vw = src.PixelWidth : vh = src.PixelHeight

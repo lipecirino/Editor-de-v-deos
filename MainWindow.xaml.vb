@@ -119,6 +119,16 @@ Partial Class MainWindow
     End Function
 
     Private Sub AtualizarBloqueiosCronoCorte()
+        ' Imagem: só linhas e medidas
+        If videoAtual IsNot Nothing AndAlso videoAtual.EhImagem Then
+            If btnModoCrono.IsChecked = True Then btnModoCrono.IsChecked = False
+            btnModoCrono.IsEnabled = False
+            btnModoCrono.ToolTip = "Indisponível para imagens."
+            btnRegistrarTempo.IsEnabled = False
+            btnRegistrarTempo.ToolTip = "Indisponível para imagens."
+            Return
+        End If
+
         Dim cortes As Boolean = TemCortesNoVideo()
         Dim crono As Boolean = TemCronoNoVideo()
 
@@ -426,7 +436,7 @@ Partial Class MainWindow
     End Sub
 
     Private Sub SalvarCronoAnaliseDoVideo(videoTarefa As VideoTarefa)
-        If videoTarefa Is Nothing OrElse String.IsNullOrWhiteSpace(videoTarefa.Caminho) Then Return
+        If videoTarefa Is Nothing OrElse videoTarefa.EhImagem OrElse String.IsNullOrWhiteSpace(videoTarefa.Caminho) Then Return
 
         Dim cache = ObterCacheVideo(videoTarefa.Caminho)
         If cache Is Nothing Then Return
@@ -516,7 +526,11 @@ Partial Class MainWindow
                                End Try
                            End Sub)
 
-            If duracao > 0 Then tarefa.DuracaoTexto = FormatarDuracaoCurta(duracao)
+            If tarefa.EhImagem Then
+                tarefa.DuracaoTexto = "IMG"
+            ElseIf duracao > 0 Then
+                tarefa.DuracaoTexto = FormatarDuracaoCurta(duracao)
+            End If
 
             If File.Exists(arquivoMini) Then
                 Try
@@ -557,7 +571,7 @@ Partial Class MainWindow
     End Function
 
     Private Sub BtnAbrirArquivos_Click(sender As Object, e As RoutedEventArgs)
-        Dim abrir As New OpenFileDialog() With {.Multiselect = True, .Filter = "Vídeos|*.mp4;*.avi;*.mov;*.mkv;*.wmv;*.flv;*.mpeg;*.3gp;*.webm;*.m4v;*.mpg;*.xvid;*.divx;*.mxf;*.gxf;*.r3d;*.ari;*.imf;*.braw;*.dng;*.dpx;*.cin;*.yuv;*.ts;*.mts;*.m2ts;*.vob;*.evo;*.ogv;*.rm;*.rmvb"}
+        Dim abrir As New OpenFileDialog() With {.Multiselect = True, .Filter = "Vídeos e imagens|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff;*.mp4;*.avi;*.mov;*.mkv;*.wmv;*.flv;*.mpeg;*.3gp;*.webm;*.m4v;*.mpg;*.xvid;*.divx;*.mxf;*.gxf;*.r3d;*.ari;*.imf;*.braw;*.dng;*.dpx;*.cin;*.yuv;*.ts;*.mts;*.m2ts;*.vob;*.evo;*.ogv;*.rm;*.rmvb"}
         If abrir.ShowDialog() = True Then
             For Each arq In abrir.FileNames
                 If Not VideoJaExiste(arq) Then
@@ -570,9 +584,8 @@ Partial Class MainWindow
     Private Sub BtnAbrirPasta_Click(sender As Object, e As RoutedEventArgs)
         Using sel As New System.Windows.Forms.FolderBrowserDialog()
             If sel.ShowDialog() = System.Windows.Forms.DialogResult.OK Then
-                Dim ext = {".mp4", ".avi", ".mov", ".mkv", ".wmv", ".flv", ".mpeg", ".3gp", ".webm", ".m4v", ".mpg", ".xvid", ".divx", ".mxf", ".gxf", ".r3d", ".ari", ".imf", ".braw", ".dng", ".dpx", ".cin", ".yuv", ".ts", ".mts", ".m2ts", ".vob", ".evo", ".ogv", ".rm", ".rmvb"}
                 For Each arq In Directory.GetFiles(sel.SelectedPath, "*.*", SearchOption.AllDirectories)
-                    If ext.Contains(Path.GetExtension(arq).ToLower()) AndAlso Not VideoJaExiste(arq) Then
+                    If EhVideo(arq) AndAlso Not VideoJaExiste(arq) Then
                         AdicionarVideoGaleria(arq)
                     End If
                 Next
@@ -584,8 +597,10 @@ Partial Class MainWindow
     Private Shared ReadOnly ExtensoesVideo As String() = {".mp4", ".avi", ".mov", ".mkv", ".wmv", ".flv", ".mpeg", ".3gp", ".webm", ".m4v", ".mpg", ".xvid", ".divx", ".mxf", ".gxf", ".r3d", ".ari", ".imf", ".braw", ".dng", ".dpx", ".cin", ".yuv", ".ts", ".mts", ".m2ts", ".vob", ".evo", ".ogv", ".rm", ".rmvb"}
     Private arrasteAceito As Boolean = False
 
+    ' Aceito na galeria: vídeo ou imagem
     Private Shared Function EhVideo(caminho As String) As Boolean
-        Return ExtensoesVideo.Contains(Path.GetExtension(caminho).ToLower())
+        Dim ext = Path.GetExtension(caminho).ToLower()
+        Return ExtensoesVideo.Contains(ext) OrElse VideoTarefa.ExtensoesImagem.Contains(ext)
     End Function
 
     Private Shared Function ItensArrastados(e As DragEventArgs) As String()
@@ -613,8 +628,8 @@ Partial Class MainWindow
             lblArrastarTitulo.Text = "Aguarde a exportação"
             lblArrastarDetalhe.Text = "Não é possível adicionar vídeos durante a conversão."
         ElseIf Not arrasteAceito Then
-            lblArrastarTitulo.Text = "Nenhum vídeo compatível"
-            lblArrastarDetalhe.Text = "Arraste arquivos de vídeo ou pastas."
+            lblArrastarTitulo.Text = "Nenhum arquivo compatível"
+            lblArrastarDetalhe.Text = "Arraste vídeos, imagens ou pastas."
         Else
             lblArrastarTitulo.Text = "Solte para adicionar"
             Dim partes As New List(Of String)
@@ -668,15 +683,29 @@ Partial Class MainWindow
     Private Sub LstGaleria_SelectionChanged(sender As Object, e As SelectionChangedEventArgs)
         LimparPreviewCrono()
 
-        ' Salvar cronoanálise do vídeo anterior
-        If videoAtual IsNot Nothing Then
+        ' Salvar cronoanálise do vídeo anterior (imagem não tem)
+        If videoAtual IsNot Nothing AndAlso Not videoAtual.EhImagem Then
             SalvarCronoAnaliseDoVideo(videoAtual)
         End If
 
         ' Limpar buffer de frames do vídeo anterior
         LimparBufferFrames()
 
-        If lstGaleria.SelectedItem IsNot Nothing Then
+        If lstGaleria.SelectedItem IsNot Nothing AndAlso DirectCast(lstGaleria.SelectedItem, VideoTarefa).EhImagem Then
+            ' Imagem: mostra a figura no lugar do player; só linhas e medidas
+            videoAtual = DirectCast(lstGaleria.SelectedItem, VideoTarefa)
+            cronoEntries.Clear()
+            If mediaClock IsNot Nothing Then
+                mediaClock.Controller.Stop()
+                VisualizadorVideo.Clock = Nothing
+                VisualizadorVideo.Close()
+                mediaClock = Nothing
+            End If
+            mediaTimeline = Nothing
+            AtualizarEstadoPlayPause(False)
+            MostrarImagemAtual()
+            AtualizarSegmentosVisuais()
+        ElseIf lstGaleria.SelectedItem IsNot Nothing Then
             videoAtual = DirectCast(lstGaleria.SelectedItem, VideoTarefa)
 
             ' Carregar cronoanálise do novo vídeo
@@ -717,6 +746,39 @@ Partial Class MainWindow
         AtualizarEstadoVazioVideo()
     End Sub
 
+    ' Imagem aberta: mostra a figura no lugar do player (sem tempo, reprodução, corte nem cronoanálise)
+    Private Sub MostrarImagemAtual()
+        VisualizadorVideo.Visibility = Visibility.Hidden
+        Try
+            Dim bmp As New BitmapImage()
+            bmp.BeginInit()
+            bmp.CacheOption = BitmapCacheOption.OnLoad   ' lê tudo agora, sem travar o arquivo
+            bmp.UriSource = New Uri(videoAtual.Caminho)
+            bmp.EndInit()
+            bmp.Freeze()
+            imgFrameBuffer.Source = bmp
+            imgFrameBuffer.Visibility = Visibility.Visible
+        Catch ex As Exception
+            imgFrameBuffer.Source = Nothing
+            imgFrameBuffer.Visibility = Visibility.Collapsed
+            ConfirmacaoWindow.Avisar(Me, "Não foi possível abrir a imagem", ex.Message, TipoAviso.Erro)
+        End Try
+    End Sub
+
+    ' Controles do player, corte e cronoanálise não servem para imagens
+    Private Sub AtualizarControlesImagem()
+        Dim imagem = videoAtual IsNot Nothing AndAlso videoAtual.EhImagem
+        For Each c As Control In {btnFrameAnterior, btnPlayPause, btnFrameProximo, btnMuteAudio, btnVelocidadeMenos, btnVelocidadeMais, slLinhaTempo}
+            c.IsEnabled = Not imagem
+        Next
+        If imagem Then
+            lblTempoAtual.Text = ""
+            lblTempoTotal.Text = ""
+            bdrCorte.Visibility = Visibility.Hidden
+        End If
+        AtualizarBloqueiosCronoCorte()
+    End Sub
+
     ' Sem vídeo aberto: esconde o player (evita mostrar o último quadro) e exibe a orientação no lugar
     Private Sub AtualizarEstadoVazioVideo()
         If pnlVideoVazio Is Nothing Then Return
@@ -726,6 +788,8 @@ Partial Class MainWindow
             VisualizadorVideo.Visibility = Visibility.Hidden
             imgFrameBuffer.Visibility = Visibility.Collapsed
         End If
+
+        AtualizarControlesImagem()
 
         ' Cada vídeo lembra a própria rotação de visualização
         btnGirarEsquerda.IsEnabled = Not vazio
@@ -1576,13 +1640,19 @@ Partial Class MainWindow
             Return
         End If
 
-        If videoAtual IsNot Nothing Then SalvarCronoAnaliseDoVideo(videoAtual)
+        If videoAtual IsNot Nothing AndAlso Not videoAtual.EhImagem Then SalvarCronoAnaliseDoVideo(videoAtual)
 
         ' Vídeos com cronoanálise não são exportados nem convertidos: ficam na lista, intactos
-        Dim fila As List(Of VideoTarefa) = lstGaleria.Items.Cast(Of VideoTarefa)().Where(Function(v) Not TemCronoAnalisePersistida(v)).ToList()
-        Dim ignoradosCrono As Integer = lstGaleria.Items.Count - fila.Count
+        ' Imagens também ficam de fora: servem só para linhas e medidas
+        Dim videosLista = lstGaleria.Items.Cast(Of VideoTarefa)().Where(Function(v) Not v.EhImagem).ToList()
+        Dim fila As List(Of VideoTarefa) = videosLista.Where(Function(v) Not TemCronoAnalisePersistida(v)).ToList()
+        Dim ignoradosCrono As Integer = videosLista.Count - fila.Count
         If fila.Count = 0 Then
-            ConfirmacaoWindow.Avisar(Me, "Nada para exportar", "Todos os vídeos da lista têm cronoanálise, e vídeos com cronoanálise não são exportados.", TipoAviso.Informacao)
+            If videosLista.Count = 0 Then
+                ConfirmacaoWindow.Avisar(Me, "Nada para exportar", "A lista só tem imagens, e imagens não são exportadas.", TipoAviso.Informacao)
+            Else
+                ConfirmacaoWindow.Avisar(Me, "Nada para exportar", "Todos os vídeos da lista têm cronoanálise, e vídeos com cronoanálise não são exportados.", TipoAviso.Informacao)
+            End If
             Return
         End If
 
@@ -2261,7 +2331,7 @@ Partial Class MainWindow
 
     ' Lê tudo o que está salvo (já incluindo o que está no grid agora), um vídeo após o outro
     Private Function LinhasCronoTodosVideos() As List(Of CronoGeralLinha)
-        If videoAtual IsNot Nothing Then SalvarCronoAnaliseDoVideo(videoAtual)
+        If videoAtual IsNot Nothing AndAlso Not videoAtual.EhImagem Then SalvarCronoAnaliseDoVideo(videoAtual)
         Dim linhas As New List(Of CronoGeralLinha)()
         If cacheGlobal Is Nothing Then Return linhas
         For Each v In cacheGlobal.Videos.Where(Function(x) x.CronoAnalises.Count > 0).OrderBy(Function(x) x.NomeVideo, StringComparer.CurrentCultureIgnoreCase)
@@ -3234,6 +3304,9 @@ Partial Class MainWindow
             Return True
         End If
 
+        ' Imagem não tem reprodução nem cronoanálise: nenhum atalho do player se aplica
+        If videoAtual IsNot Nothing AndAlso videoAtual.EhImagem Then Return False
+
         ' Carregar configurações de atalhos
         Dim settings = SettingsManager.Carregar()
 
@@ -3560,6 +3633,11 @@ Partial Class MainWindow
     Private Sub AtualizarNomeVideoBar()
         If pnlNomeVideo Is Nothing Then Return
         If videoAtual Is Nothing Then
+            pnlNomeVideo.Visibility = Visibility.Collapsed
+            Return
+        End If
+        ' Imagens não são exportadas, então não há o que renomear
+        If videoAtual.EhImagem Then
             pnlNomeVideo.Visibility = Visibility.Collapsed
             Return
         End If
