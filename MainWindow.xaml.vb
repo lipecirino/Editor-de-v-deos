@@ -734,6 +734,7 @@ Partial Class MainWindow
 
         ' Cada vídeo tem as próprias linhas de referência
         AtualizarLinhasDoVideo()
+        AtualizarMedidasDoVideo()
         AtualizarNomeVideoBar()
     End Sub
 
@@ -958,6 +959,7 @@ Partial Class MainWindow
             AtualizarSegmentosVisuais()
             ' Tamanho do vídeo conhecido: reposiciona as linhas de referência sobre a imagem
             DesenharLinhasReferencia()
+            DesenharMedidas()
 
             ' Iniciar carregamento do buffer de frames na posição inicial
             CarregarBufferFrames(0)
@@ -3221,10 +3223,10 @@ Partial Class MainWindow
         Dim editandoCelula As Boolean = modoCronoAtivo AndAlso editandoCelulaCrono
 
         ' Digitando no texto de uma forma de referência: as teclas ficam com o campo
-        If DigitandoTextoLinha() Then Return False
+        If DigitandoTextoLinha() OrElse DigitandoValorMedida() Then Return False
 
-        ' Delete apaga a linha de referência selecionada
-        If Not editandoCelula AndAlso TratarTeclaLinhas(e) Then Return True
+        ' Delete apaga a linha de referência ou a medida selecionada
+        If Not editandoCelula AndAlso (TratarTeclaLinhas(e) OrElse TratarTeclaMedidas(e)) Then Return True
 
         ' Esc sai do vídeo ampliado
         If videoAmpliado AndAlso e.Key = Key.Escape AndAlso Not editandoCelula Then

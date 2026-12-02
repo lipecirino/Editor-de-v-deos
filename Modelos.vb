@@ -112,6 +112,31 @@ Public Class LinhaReferencia
     End Property
 End Class
 
+' --- MEDIDA SOBRE O VÍDEO (só visual) ---
+' Escala: segmento de tamanho real conhecido (Valor + Unidade). Medida: qualquer outro segmento,
+' cujo valor sai da proporção com a escala. Pontos em frações da largura (X) e da altura (Y) do vídeo exibido.
+Public Enum TipoMedida
+    Escala
+    Medida
+End Enum
+
+Public Class MedidaReferencia
+    Public Property Tipo As TipoMedida = TipoMedida.Medida
+    Public Property X1 As Double = 0.3
+    Public Property Y1 As Double = 0.5
+    Public Property X2 As Double = 0.7
+    Public Property Y2 As Double = 0.5
+    Public Property Valor As Double = 0           ' escala: medida real do segmento (0 = ainda não informada)
+    Public Property Unidade As String = "mm"      ' escala: mm, cm, m ou pol
+    Public Property Visivel As Boolean = True
+
+    ' Comprimento em unidades de largura do vídeo; aspecto = altura / largura do vídeo exibido
+    Public Function ComprimentoRelativo(aspecto As Double) As Double
+        Dim dx = X2 - X1, dy = (Y2 - Y1) * aspecto
+        Return Math.Sqrt(dx * dx + dy * dy)
+    End Function
+End Class
+
 ' --- CLASSE DE DADOS INDIVIDUAIS ---
 Public Class VideoTarefa
     Implements INotifyPropertyChanged
@@ -235,6 +260,8 @@ Public Class VideoTarefa
 
     ' Linhas de referência desenhadas sobre este vídeo: só na tela e só nesta sessão (não são salvas nem exportadas)
     Public Property LinhasReferencia As New List(Of LinhaReferencia)()
+    ' Escala e medidas tiradas sobre este vídeo: também só na tela e só nesta sessão
+    Public Property Medidas As New List(Of MedidaReferencia)()
 
     ' --- Miniatura e duração exibidas no card da galeria (carregadas em segundo plano) ---
     Private _miniatura As ImageSource

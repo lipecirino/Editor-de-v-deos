@@ -515,6 +515,8 @@ Partial Class MainWindow
     End Sub
 
     Private Sub BtnLinhas_Checked(sender As Object, e As RoutedEventArgs)
+        ' Os dois painéis ocupam o mesmo canto: só um modo de cada vez
+        If btnMedidas.IsChecked = True Then btnMedidas.IsChecked = False
         modoLinhas = True
         pnlLinhas.Visibility = Visibility.Visible
         If wrapCoresLinha.Children.Count = 0 Then MontarCoresLinha()

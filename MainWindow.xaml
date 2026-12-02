@@ -330,7 +330,96 @@
                                 MouseLeftButtonDown="CnvLinhas_MouseLeftButtonDown"
                                 MouseMove="CnvLinhas_MouseMove"
                                 MouseLeftButtonUp="CnvLinhas_MouseLeftButtonUp"/>
+                        <!-- Escala e medidas (só na tela, por vídeo, valem até fechar o programa) -->
+                        <Canvas Name="cnvMedidas" ClipToBounds="True" IsHitTestVisible="False"
+                                SizeChanged="CnvMedidas_SizeChanged"
+                                MouseLeftButtonDown="CnvMedidas_MouseLeftButtonDown"
+                                MouseMove="CnvMedidas_MouseMove"
+                                MouseLeftButtonUp="CnvMedidas_MouseLeftButtonUp"/>
                     </Grid>
+
+                    <!-- Painel de medidas (aparece com o botão de medidas ligado) -->
+                    <Border Name="pnlMedidas" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12"
+                            Background="{DynamicResource CorCartao}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1"
+                            CornerRadius="14" Padding="14,12,14,14" Width="300"
+                            MouseLeftButtonDown="PnlLinhas_MouseLeftButtonDown">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="22" ShadowDepth="4" Direction="270" Opacity="0.28" Color="Black"/>
+                        </Border.Effect>
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Medidas" Foreground="{DynamicResource CorTexto}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+                                <Button Name="btnExcluirMedida" Grid.Column="1" Tag="&#xE74D;" Width="30" Height="26" Padding="0"
+                                        Style="{StaticResource BotaoPerigo}" Focusable="False" Click="BtnExcluirMedida_Click"
+                                        ToolTip="Excluir a medida selecionada (Delete)"/>
+                            </Grid>
+                            <Border Background="{DynamicResource CorFundoCinza}" CornerRadius="10" Padding="3" Margin="0,0,0,10">
+                                <UniformGrid Name="pnlAdicionarMedida" Rows="1">
+                                    <Button Name="btnAddEscala" Height="30" Style="{StaticResource BotaoFormaIcone}" Click="BtnAdicionarMedida_Click"
+                                            ToolTip="Linha de referência com medida real conhecida">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24">
+                                                <Path Data="M3,8 L21,8 L21,16 L3,16 Z M7,8 L7,12 M11,8 L11,11 M15,8 L15,12 M19,8 L19,11" StrokeThickness="1.8"
+                                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                            </Canvas></Viewbox>
+                                            <TextBlock Text="Escala" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Name="btnAddMedida" Height="30" Style="{StaticResource BotaoFormaIcone}" Click="BtnAdicionarMedida_Click"
+                                            ToolTip="Nova medida, na escala definida">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24">
+                                                <Path Data="M4,12 L20,12 M4,7 L4,17 M20,7 L20,17" StrokeThickness="2"
+                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                            </Canvas></Viewbox>
+                                            <TextBlock Text="Medir" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </UniformGrid>
+                            </Border>
+                            <!-- Valor real do segmento de escala (só aparece depois de adicionar a escala) -->
+                            <StackPanel Name="pnlEscalaValor" Visibility="Collapsed" Margin="0,0,0,10">
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="78"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Medida real" Foreground="{DynamicResource CorTextoSecundario}" FontSize="11.5" VerticalAlignment="Center"/>
+                                    <TextBox Name="txtEscalaValor" Grid.Column="1" FontSize="12" Padding="6,4"
+                                             ToolTip="Quanto vale o segmento de escala no tamanho real (ex.: 250)"
+                                             TextChanged="TxtEscalaValor_TextChanged"/>
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="78"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Unidade" Foreground="{DynamicResource CorTextoSecundario}" FontSize="11.5" VerticalAlignment="Center"/>
+                                    <UniformGrid Grid.Column="1" Rows="1">
+                                        <RadioButton Name="rbUnMm" GroupName="UnidadeMedida" Content="mm" Style="{StaticResource ChipRadio}" Focusable="False" Checked="RbUnidadeMedida_Checked"/>
+                                        <RadioButton Name="rbUnCm" GroupName="UnidadeMedida" Content="cm" Style="{StaticResource ChipRadio}" Focusable="False" Checked="RbUnidadeMedida_Checked"/>
+                                        <RadioButton Name="rbUnM" GroupName="UnidadeMedida" Content="m" Style="{StaticResource ChipRadio}" Focusable="False" Checked="RbUnidadeMedida_Checked"/>
+                                        <RadioButton Name="rbUnPol" GroupName="UnidadeMedida" Content="pol" Style="{StaticResource ChipRadio}" Focusable="False" Checked="RbUnidadeMedida_Checked" ToolTip="Polegadas"/>
+                                    </UniformGrid>
+                                </Grid>
+                            </StackPanel>
+                            <TextBlock Name="lblMedidasDica" Foreground="{DynamicResource CorTextoSecundario}" FontSize="11" TextWrapping="Wrap" Margin="2,0,2,10"/>
+                            <!-- Registro de todas as medidas tiradas neste vídeo -->
+                            <ScrollViewer Name="svListaMedidas" MaxHeight="150" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                          Margin="0,0,0,8" Focusable="False" Visibility="Collapsed">
+                                <StackPanel Name="pnlListaMedidas"/>
+                            </ScrollViewer>
+                            <Button Name="btnCopiarMedidas" Content="Copiar medidas" Tag="&#xE8C8;" Height="28" Focusable="False"
+                                    Style="{StaticResource BotaoArredondado}" Click="BtnCopiarMedidas_Click"
+                                    ToolTip="Copia o registro de medidas deste vídeo"/>
+                        </StackPanel>
+                    </Border>
 
                     <!-- Painel das linhas de referência (aparece com o botão de linhas ligado) -->
                     <Border Name="pnlLinhas" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12"
@@ -648,6 +737,19 @@
                                 <Canvas Width="24" Height="24">
                                     <Path Data="M5,19 L19,5 M2,19 A3,3 0 1 0 8,19 A3,3 0 1 0 2,19 Z M16,5 A3,3 0 1 0 22,5 A3,3 0 1 0 16,5 Z"
                                           StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
+                                </Canvas>
+                            </Viewbox>
+                        </ToggleButton>
+                        <!-- Medidas em escala real sobre o vídeo (ícone vetorial: régua) -->
+                        <ToggleButton Name="btnMedidas" IsEnabled="False" Padding="0" Width="40" Height="35" Margin="4,0,0,0"
+                                      Style="{StaticResource BotaoArredondadoToggle}" Focusable="False"
+                                      Checked="BtnMedidas_Checked" Unchecked="BtnMedidas_Unchecked"
+                                      ToolTip="Medir sobre o vídeo a partir de uma linha de medida real conhecida (só na tela)">
+                            <Viewbox Width="16" Height="16">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M2,8 L22,8 L22,16 L2,16 Z M6,8 L6,12 M10,8 L10,11 M14,8 L14,12 M18,8 L18,11"
+                                          StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
                                 </Canvas>
                             </Viewbox>
