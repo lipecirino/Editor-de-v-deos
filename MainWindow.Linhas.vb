@@ -378,7 +378,7 @@ Partial Class MainWindow
         ' Cada tipo mostra só os ajustes que fazem sentido para ele
         grdLinhaTexto.Visibility = If(texto, Visibility.Visible, Visibility.Collapsed)
         grdLinhaEspessura.Visibility = If(texto, Visibility.Collapsed, Visibility.Visible)
-        grdLinhaAltura.Visibility = If(forma OrElse texto, Visibility.Visible, Visibility.Collapsed)
+        grdLinhaAltura.Visibility = If(texto, Visibility.Visible, Visibility.Collapsed)
         lblRotuloAltura.Text = If(texto, "Tamanho", "Altura")
         sldLinhaAltura.Maximum = If(texto, 30, 150)
         grdLinhaFundo.Visibility = If(comFundo, Visibility.Visible, Visibility.Collapsed)
