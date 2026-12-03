@@ -4,7 +4,9 @@ Imports System.Windows.Media.Imaging
 ' Desenhadas sobre o vídeo, por vídeo, só na tela: não entram na exportação e somem ao fechar o programa.
 ' Com o botão ligado: clique seleciona, arrastar move. Linha/seta: as pontas giram e esticam.
 ' Formas: a ponta do canto redimensiona e a de cima gira. Shift prende a rotação de 15 em 15°
-' (e no canto deixa largura = altura). O painel ajusta cor, espessura, tamanho, rotação e preenchimento.
+' (e no canto deixa largura = altura). O painel ajusta cor, espessura, altura e preenchimento.
+' Criação por dois cliques: linha/seta = começo e fim; retângulo, círculo e triângulo = dois cantos opostos
+' (Shift: linha de 15 em 15°, forma quadrada). Texto = um clique no lugar desejado.
 Partial Class MainWindow
 
     Private Shared ReadOnly CoresLinha As Color() = {
@@ -26,6 +28,11 @@ Partial Class MainWindow
     Private atualizandoPainelLinhas As Boolean = False
     Private ultimaCorLinha As Color = CoresLinha(0)
     Private ultimaEspessuraLinha As Double = 3
+
+    ' Criação por dois cliques (pontos em frações do vídeo)
+    Private criandoLinhaTipo As TipoForma? = Nothing
+    Private criandoLinhaP1 As Point? = Nothing
+    Private criandoLinhaMouse As Point? = Nothing
 
     Private Function LinhasDoVideo() As List(Of LinhaReferencia)
         Return If(videoAtual IsNot Nothing, videoAtual.LinhasReferencia, Nothing)
@@ -221,13 +228,32 @@ Partial Class MainWindow
         cnvLinhas.Background = If(modoLinhas, Brushes.Transparent, Nothing)
 
         Dim lista = LinhasDoVideo()
-        If lista Is Nothing OrElse lista.Count = 0 Then Return
+        If lista Is Nothing OrElse (lista.Count = 0 AndAlso Not criandoLinhaTipo.HasValue) Then Return
         Dim area = AreaVideoLinhas()
         If area.IsEmpty Then Return
 
-        For Each l In lista
+        ' Criando: o 1º ponto fica marcado e a forma acompanha o mouse até o 2º clique
+        Dim itens As New List(Of LinhaReferencia)(lista)
+        Dim criando = criandoLinhaTipo.HasValue
+        If criando AndAlso criandoLinhaP1.HasValue Then
+            Dim pp = PontoMedida(area, criandoLinhaP1.Value.X, criandoLinhaP1.Value.Y)
+            Dim ponto As New Shapes.Ellipse() With {
+                .Width = 12, .Height = 12, .Fill = Brushes.White, .Stroke = Paleta.Pincel(ultimaCorLinha), .StrokeThickness = 3,
+                .IsHitTestVisible = False}
+            Canvas.SetLeft(ponto, pp.X - 6)
+            Canvas.SetTop(ponto, pp.Y - 6)
+            cnvLinhas.Children.Add(ponto)
+            If criandoLinhaMouse.HasValue Then
+                Dim previa = NovaFormaDe2Pontos(criandoLinhaTipo.Value, criandoLinhaP1.Value, criandoLinhaMouse.Value, area)
+                previa.Cor = ultimaCorLinha
+                previa.Espessura = ultimaEspessuraLinha
+                itens.Add(previa)
+            End If
+        End If
+
+        For Each l In itens
             If Not l.Visivel Then Continue For
-            Dim selecionada = modoLinhas AndAlso l Is linhaSelecionada
+            Dim selecionada = modoLinhas AndAlso Not criando AndAlso l Is linhaSelecionada
             Dim pincel = Paleta.Pincel(l.Cor)
 
             If l.Tipo = TipoForma.Texto Then
@@ -243,7 +269,7 @@ Partial Class MainWindow
                 End If
                 cnvLinhas.Children.Add(caixa)
 
-                If modoLinhas Then
+                If modoLinhas AndAlso Not criando Then
                     Dim alvo = NovaMolduraTexto(l, area, tamanho, 4)
                     alvo.Fill = Brushes.Transparent
                     alvo.IsHitTestVisible = True
@@ -266,7 +292,7 @@ Partial Class MainWindow
                 End If
                 cnvLinhas.Children.Add(NovaFormaShape(l, area, pincel, l.Espessura, PincelFundo(l)))
 
-                If modoLinhas Then
+                If modoLinhas AndAlso Not criando Then
                     ' Área de clique: contorno largo e o interior inteiro
                     Dim alvo = NovaFormaShape(l, area, Brushes.Transparent, Math.Max(16, l.Espessura + 12), Brushes.Transparent)
                     alvo.IsHitTestVisible = True
@@ -286,7 +312,7 @@ Partial Class MainWindow
                 If selecionada Then DesenharTraco(l, p, Brushes.White, l.Espessura + 6, 0.45, True)
                 DesenharTraco(l, p, pincel, l.Espessura)
 
-                If modoLinhas Then
+                If modoLinhas AndAlso Not criando Then
                     ' Área de clique mais larga que o traço, para linhas finas serem fáceis de pegar
                     Dim alvo = NovaLinhaShape(p(0), p(1), Brushes.Transparent, Math.Max(16, l.Espessura + 12))
                     alvo.IsHitTestVisible = True
@@ -352,15 +378,27 @@ Partial Class MainWindow
         ' Cada tipo mostra só os ajustes que fazem sentido para ele
         grdLinhaTexto.Visibility = If(texto, Visibility.Visible, Visibility.Collapsed)
         grdLinhaEspessura.Visibility = If(texto, Visibility.Collapsed, Visibility.Visible)
-        grdLinhaComprimento.Visibility = If(texto, Visibility.Collapsed, Visibility.Visible)
-        lblRotuloComprimento.Text = If(forma, "Largura", "Comprimento")
         grdLinhaAltura.Visibility = If(forma OrElse texto, Visibility.Visible, Visibility.Collapsed)
         lblRotuloAltura.Text = If(texto, "Tamanho", "Altura")
         sldLinhaAltura.Maximum = If(texto, 30, 150)
         grdLinhaFundo.Visibility = If(comFundo, Visibility.Visible, Visibility.Collapsed)
         grdLinhaCorFundo.Visibility = If(comFundo AndAlso l.Fundo <> TipoFundo.Nenhum, Visibility.Visible, Visibility.Collapsed)
 
-        If qtd = 0 Then
+        If criandoLinhaTipo.HasValue Then
+            Select Case criandoLinhaTipo.Value
+                Case TipoForma.Linha, TipoForma.Seta
+                    Dim nome = If(criandoLinhaTipo.Value = TipoForma.Seta, "da seta", "da linha")
+                    lblLinhasDica.Text = If(criandoLinhaP1.HasValue,
+                        $"Clique no ponto final {nome} (Shift prende o ângulo; Esc cancela).",
+                        $"Clique no vídeo no ponto inicial {nome} (Esc cancela).")
+                Case TipoForma.Texto
+                    lblLinhasDica.Text = "Clique no vídeo onde o texto deve ficar (Esc cancela)."
+                Case Else
+                    lblLinhasDica.Text = If(criandoLinhaP1.HasValue,
+                        "Clique no canto oposto (Shift deixa quadrado; Esc cancela).",
+                        "Clique no vídeo em um dos cantos da forma (Esc cancela).")
+            End Select
+        ElseIf qtd = 0 Then
             lblLinhasDica.Text = "Nada neste vídeo ainda. Escolha acima o que adicionar."
         ElseIf l Is Nothing Then
             lblLinhasDica.Text = "Clique num item (no vídeo ou na lista) para editar."
@@ -374,9 +412,7 @@ Partial Class MainWindow
 
         If l IsNot Nothing Then
             sldLinhaEspessura.Value = l.Espessura
-            sldLinhaComprimento.Value = Limitar(l.Comprimento * 100, sldLinhaComprimento)
             sldLinhaAltura.Value = Limitar(l.Altura * 100, sldLinhaAltura)
-            sldLinhaRotacao.Value = l.Angulo
             ' Só reescreve o campo se mudou (não tira o cursor do lugar enquanto se digita)
             If texto AndAlso txtLinhaTexto.Text <> l.Texto Then txtLinhaTexto.Text = l.Texto
             rbFundoNenhum.IsChecked = (l.Fundo = TipoFundo.Nenhum)
@@ -399,9 +435,7 @@ Partial Class MainWindow
     Private Sub AtualizarTextosLinha()
         Dim l = linhaSelecionada
         lblLinhaEspessura.Text = If(l Is Nothing, "", $"{l.Espessura:0} px")
-        lblLinhaComprimento.Text = If(l Is Nothing, "", $"{l.Comprimento * 100:0}%")
         lblLinhaAltura.Text = If(l Is Nothing, "", If(l.Tipo = TipoForma.Texto, $"{l.Altura * 100:0.#}%", $"{l.Altura * 100:0}%"))
-        lblLinhaRotacao.Text = If(l Is Nothing, "", $"{l.Angulo:0}°")
     End Sub
 
     Private Shared Function ResumoLinha(l As LinhaReferencia) As String
@@ -534,6 +568,7 @@ Partial Class MainWindow
 
     Private Sub BtnLinhas_Unchecked(sender As Object, e As RoutedEventArgs)
         modoLinhas = False
+        CancelarCriacaoLinha()
         linhaSelecionada = Nothing
         arrasteLinha = ""
         pnlLinhas.Visibility = Visibility.Collapsed
@@ -543,6 +578,7 @@ Partial Class MainWindow
     ' Troca de vídeo: cada vídeo tem as próprias formas
     Private Sub AtualizarLinhasDoVideo()
         If btnLinhas Is Nothing Then Return
+        CancelarCriacaoLinha()
         linhaSelecionada = Nothing
         arrasteLinha = ""
         btnLinhas.IsEnabled = videoAtual IsNot Nothing
@@ -554,21 +590,112 @@ Partial Class MainWindow
     Private Sub BtnAdicionarForma_Click(sender As Object, e As RoutedEventArgs)
         Dim lista = LinhasDoVideo()
         If lista Is Nothing Then Return
-        Dim nova As New LinhaReferencia() With {
-            .Y = 0.3 + 0.1 * (lista.Count Mod 5),   ' cada nova um pouco abaixo da anterior, para não empilhar
-            .Cor = ultimaCorLinha, .Espessura = ultimaEspessuraLinha}
+        Dim tipo = TipoForma.Linha
         If sender Is btnAddSeta Then
-            nova.Tipo = TipoForma.Seta : nova.Comprimento = 0.25
+            tipo = TipoForma.Seta
         ElseIf sender Is btnAddRetangulo Then
-            nova.Tipo = TipoForma.Retangulo : nova.Comprimento = 0.25 : nova.Altura = 0.15
+            tipo = TipoForma.Retangulo
         ElseIf sender Is btnAddElipse Then
-            nova.Tipo = TipoForma.Elipse : nova.Comprimento = 0.2 : nova.Altura = 0.2
+            tipo = TipoForma.Elipse
         ElseIf sender Is btnAddTriangulo Then
-            nova.Tipo = TipoForma.Triangulo : nova.Comprimento = 0.2 : nova.Altura = 0.17
+            tipo = TipoForma.Triangulo
         ElseIf sender Is btnAddTexto Then
-            nova.Tipo = TipoForma.Texto : nova.Altura = 0.05 : nova.Texto = "Texto"
+            tipo = TipoForma.Texto
         End If
+        ' Clicar de novo no mesmo botão cancela a criação em andamento
+        If criandoLinhaTipo.HasValue AndAlso criandoLinhaTipo.Value = tipo Then
+            CancelarCriacaoLinha()
+            Return
+        End If
+        ' Começa a criar: o 1º clique no vídeo define o começo e o 2º o fim (texto: um clique só)
+        criandoLinhaTipo = tipo
+        criandoLinhaP1 = Nothing
+        criandoLinhaMouse = Nothing
+        linhaSelecionada = Nothing
+        If DigitandoTextoLinha() Then Keyboard.ClearFocus()
+        cnvLinhas.Cursor = Cursors.Cross
+        DesenharLinhasReferencia()
+        AtualizarPainelLinhas()
+    End Sub
+
+    Private Sub CancelarCriacaoLinha()
+        If Not criandoLinhaTipo.HasValue Then Return
+        criandoLinhaTipo = Nothing
+        criandoLinhaP1 = Nothing
+        criandoLinhaMouse = Nothing
+        If cnvLinhas IsNot Nothing Then cnvLinhas.ClearValue(FrameworkElement.CursorProperty)
+        DesenharLinhasReferencia()
+        AtualizarPainelLinhas()
+    End Sub
+
+    ' Ponto do clique em fração do vídeo (preso dentro dele). Com Shift e o 1º ponto definido:
+    ' linha/seta prende o ângulo em 15°; formas ficam quadradas.
+    Private Function PontoDeCriacaoLinha(pos As Point, area As Rect) As Point
+        If criandoLinhaP1.HasValue AndAlso criandoLinhaTipo.HasValue AndAlso criandoLinhaTipo.Value <> TipoForma.Texto AndAlso
+           Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) Then
+            Dim ini = PontoMedida(area, criandoLinhaP1.Value.X, criandoLinhaP1.Value.Y)
+            Dim vx = pos.X - ini.X, vy = pos.Y - ini.Y
+            If criandoLinhaTipo.Value = TipoForma.Linha OrElse criandoLinhaTipo.Value = TipoForma.Seta Then
+                Dim compr = Math.Sqrt(vx * vx + vy * vy)
+                Dim ang = Math.Round(Math.Atan2(vy, vx) / (Math.PI / 12)) * (Math.PI / 12)
+                vx = Math.Cos(ang) * compr : vy = Math.Sin(ang) * compr
+            Else
+                Dim lado = Math.Max(Math.Abs(vx), Math.Abs(vy))
+                vx = If(vx < 0, -lado, lado) : vy = If(vy < 0, -lado, lado)
+            End If
+            pos = New Point(ini.X + vx, ini.Y + vy)
+        End If
+        Return New Point(Math.Max(0, Math.Min(1, (pos.X - area.X) / area.Width)),
+                         Math.Max(0, Math.Min(1, (pos.Y - area.Y) / area.Height)))
+    End Function
+
+    ' Forma definida por dois pontos (frações do vídeo): linha/seta vão de um ao outro;
+    ' as demais ocupam o retângulo cujos cantos opostos são os dois pontos
+    Private Shared Function NovaFormaDe2Pontos(tipo As TipoForma, p1 As Point, p2 As Point, area As Rect) As LinhaReferencia
+        Dim l As New LinhaReferencia() With {.Tipo = tipo, .X = (p1.X + p2.X) / 2, .Y = (p1.Y + p2.Y) / 2}
+        Dim dx = (p2.X - p1.X) * area.Width, dy = (p2.Y - p1.Y) * area.Height
+        If tipo = TipoForma.Linha OrElse tipo = TipoForma.Seta Then
+            l.Comprimento = Math.Max(4, Math.Sqrt(dx * dx + dy * dy)) / area.Width
+            l.Angulo = NormalizarAngulo(Math.Atan2(dy, dx) * 180 / Math.PI)
+        Else
+            l.Comprimento = Math.Max(6, Math.Abs(dx)) / area.Width
+            l.Altura = Math.Max(6, Math.Abs(dy)) / area.Width
+        End If
+        Return l
+    End Function
+
+    ' Clique na tela durante a criação: o 1º define o começo; o 2º define o fim e cria (texto: o 1º já cria)
+    Private Sub ClicarCriacaoLinha(pos As Point)
+        Dim area = AreaVideoLinhas()
+        Dim lista = LinhasDoVideo()
+        If area.IsEmpty OrElse area.Width <= 0 OrElse area.Height <= 0 OrElse lista Is Nothing Then Return
+        Dim tipo = criandoLinhaTipo.Value
+        Dim p = PontoDeCriacaoLinha(pos, area)
+        Dim nova As LinhaReferencia
+
+        If tipo = TipoForma.Texto Then
+            nova = New LinhaReferencia() With {.Tipo = TipoForma.Texto, .X = p.X, .Y = p.Y, .Altura = 0.05, .Texto = "Texto"}
+        Else
+            If Not criandoLinhaP1.HasValue Then
+                criandoLinhaP1 = p
+                criandoLinhaMouse = Nothing
+                DesenharLinhasReferencia()
+                AtualizarPainelLinhas()
+                Return
+            End If
+            ' Dois cliques no mesmo lugar não formam nada: espera outro ponto
+            Dim a = PontoMedida(area, criandoLinhaP1.Value.X, criandoLinhaP1.Value.Y), b = PontoMedida(area, p.X, p.Y)
+            If Math.Abs(a.X - b.X) < 4 AndAlso Math.Abs(a.Y - b.Y) < 4 Then Return
+            nova = NovaFormaDe2Pontos(tipo, criandoLinhaP1.Value, p, area)
+        End If
+        nova.Cor = ultimaCorLinha
+        nova.Espessura = ultimaEspessuraLinha
+
         lista.Add(nova)
+        criandoLinhaTipo = Nothing
+        criandoLinhaP1 = Nothing
+        criandoLinhaMouse = Nothing
+        cnvLinhas.ClearValue(FrameworkElement.CursorProperty)
         linhaSelecionada = nova
         DesenharLinhasReferencia()
         AtualizarPainelLinhas()
@@ -639,12 +766,8 @@ Partial Class MainWindow
         If sender Is sldLinhaEspessura Then
             linhaSelecionada.Espessura = Math.Round(sldLinhaEspessura.Value)
             ultimaEspessuraLinha = linhaSelecionada.Espessura
-        ElseIf sender Is sldLinhaComprimento Then
-            linhaSelecionada.Comprimento = sldLinhaComprimento.Value / 100.0
         ElseIf sender Is sldLinhaAltura Then
             linhaSelecionada.Altura = sldLinhaAltura.Value / 100.0
-        ElseIf sender Is sldLinhaRotacao Then
-            linhaSelecionada.Angulo = Math.Round(sldLinhaRotacao.Value)
         End If
         DesenharLinhasReferencia()
         AtualizarTextosLinha()
@@ -667,6 +790,10 @@ Partial Class MainWindow
     Private Sub CnvLinhas_MouseLeftButtonDown(sender As Object, e As MouseButtonEventArgs)
         e.Handled = True
         If DigitandoTextoLinha() Then Keyboard.ClearFocus()
+        If criandoLinhaTipo.HasValue Then
+            ClicarCriacaoLinha(e.GetPosition(cnvLinhas))
+            Return
+        End If
         If linhaSelecionada IsNot Nothing Then
             linhaSelecionada = Nothing
             DesenharLinhasReferencia()
@@ -707,6 +834,15 @@ Partial Class MainWindow
     Private arrasteTamanho0 As Double, arrasteDistancia0 As Double
 
     Private Sub CnvLinhas_MouseMove(sender As Object, e As MouseEventArgs)
+        ' Criando: depois do 1º clique a forma acompanha o mouse
+        If criandoLinhaTipo.HasValue Then
+            Dim areaC = AreaVideoLinhas()
+            If criandoLinhaP1.HasValue AndAlso Not areaC.IsEmpty AndAlso areaC.Width > 0 AndAlso areaC.Height > 0 Then
+                criandoLinhaMouse = PontoDeCriacaoLinha(e.GetPosition(cnvLinhas), areaC)
+                DesenharLinhasReferencia()
+            End If
+            Return
+        End If
         If arrasteLinha = "" OrElse linhaSelecionada Is Nothing OrElse e.LeftButton <> MouseButtonState.Pressed Then Return
         Dim area = AreaVideoLinhas()
         If area.IsEmpty OrElse area.Width <= 0 OrElse area.Height <= 0 Then Return
@@ -782,6 +918,10 @@ Partial Class MainWindow
 
     ' Delete com o modo ligado apaga a forma selecionada
     Private Function TratarTeclaLinhas(e As KeyEventArgs) As Boolean
+        If criandoLinhaTipo.HasValue AndAlso e.Key = Key.Escape Then
+            CancelarCriacaoLinha()
+            Return True
+        End If
         If Not modoLinhas OrElse linhaSelecionada Is Nothing Then Return False
         If e.Key <> Key.Delete Then Return False
         If TypeOf Keyboard.FocusedElement Is TextBox Then Return False

@@ -531,17 +531,6 @@
                                             Height="24" Focusable="False" Style="{StaticResource SliderYoutube}" ValueChanged="SldLinha_ValueChanged"/>
                                     <TextBlock Name="lblLinhaEspessura" Grid.Column="2" Foreground="{DynamicResource CorTexto}" FontSize="11.5" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center"/>
                                 </Grid>
-                                <Grid Name="grdLinhaComprimento" Margin="0,0,0,4">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="78"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="46"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Name="lblRotuloComprimento" Text="Comprimento" Foreground="{DynamicResource CorTextoSecundario}" FontSize="11.5" VerticalAlignment="Center"/>
-                                    <Slider Name="sldLinhaComprimento" Grid.Column="1" Minimum="2" Maximum="150" SmallChange="1" LargeChange="5"
-                                            Height="24" Focusable="False" Style="{StaticResource SliderYoutube}" ValueChanged="SldLinha_ValueChanged"/>
-                                    <TextBlock Name="lblLinhaComprimento" Grid.Column="2" Foreground="{DynamicResource CorTexto}" FontSize="11.5" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center"/>
-                                </Grid>
                                 <!-- Altura das formas; no texto vira o tamanho da letra -->
                                 <Grid Name="grdLinhaAltura" Margin="0,0,0,4">
                                     <Grid.ColumnDefinitions>
@@ -553,17 +542,6 @@
                                     <Slider Name="sldLinhaAltura" Grid.Column="1" Minimum="2" Maximum="150" SmallChange="1" LargeChange="5"
                                             Height="24" Focusable="False" Style="{StaticResource SliderYoutube}" ValueChanged="SldLinha_ValueChanged"/>
                                     <TextBlock Name="lblLinhaAltura" Grid.Column="2" Foreground="{DynamicResource CorTexto}" FontSize="11.5" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center"/>
-                                </Grid>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="78"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="46"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Rotação" Foreground="{DynamicResource CorTextoSecundario}" FontSize="11.5" VerticalAlignment="Center"/>
-                                    <Slider Name="sldLinhaRotacao" Grid.Column="1" Minimum="-180" Maximum="180" SmallChange="1" LargeChange="15"
-                                            Height="24" Focusable="False" Style="{StaticResource SliderYoutube}" ValueChanged="SldLinha_ValueChanged"/>
-                                    <TextBlock Name="lblLinhaRotacao" Grid.Column="2" Foreground="{DynamicResource CorTexto}" FontSize="11.5" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center"/>
                                 </Grid>
                                 <!-- Fundo: formas e texto -->
                                 <Grid Name="grdLinhaFundo" Margin="0,10,0,0">
