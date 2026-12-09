@@ -143,8 +143,17 @@ Partial Class MainWindow
         If String.IsNullOrWhiteSpace(operacao) Then Return
         Dim entry = cronoEntries.FirstOrDefault(Function(c) String.Equals(If(c.Operacao, "").Trim(), operacao.Trim(), StringComparison.OrdinalIgnoreCase))
         If entry Is Nothing Then Return
-        gridCrono.SelectedItem = entry
-        gridCrono.ScrollIntoView(entry)
+        ' O grid seleciona por célula (SelectionUnit=Cell): SelectedItem lança exceção
+        Try
+            gridCrono.SelectedCells.Clear()
+            If gridCrono.Columns.Count > 0 Then
+                Dim celula As New DataGridCellInfo(entry, gridCrono.Columns(0))
+                gridCrono.CurrentCell = celula
+                gridCrono.SelectedCells.Add(celula)
+            End If
+            gridCrono.ScrollIntoView(entry)
+        Catch
+        End Try
         If ModoEscravo Then Title = $"{operacao} · {Path.GetFileName(caminho)} — reprodução do Balanceamento"
 
         ' Espera o vídeo abrir para posicionar no primeiro trecho e travar a reprodução nos trechos
