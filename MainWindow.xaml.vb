@@ -395,6 +395,8 @@ Partial Class MainWindow
     End Sub
 
     Private Sub SalvarCache()
+        ' Modo escravo (aberto pelo Balanceamento) só reproduz: nunca regrava a cronoanálise
+        If ModoEscravo Then Return
         Try
             cacheGlobal.Versao = CacheGlobal.VERSAO_ATUAL
             Dim options = New JsonSerializerOptions() With {.WriteIndented = True, .PropertyNameCaseInsensitive = True}
