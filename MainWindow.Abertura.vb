@@ -57,6 +57,13 @@ Partial Class MainWindow
         Next
         gridCrono.IsReadOnly = True
 
+        ' Sem a área inferior (lista de cronoanálises / cortes): só o player e a linha do tempo,
+        ' que mostra a faixa do vídeo da operação
+        gridInferior.Visibility = Visibility.Collapsed
+        gridSplitterCrono.Visibility = Visibility.Collapsed
+        gridConteudo.RowDefinitions(2).MinHeight = 0
+        gridConteudo.RowDefinitions(2).Height = New GridLength(0)
+
         Title = "Editor de vídeos · reprodução do Balanceamento"
         AddHandler Closed, Sub() _ctsPipe?.Cancel()
         ObservarProcessoPai()
